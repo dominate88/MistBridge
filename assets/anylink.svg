@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x2=".8" y2="1">
+      <stop stop-color="#16499b"/><stop offset=".48" stop-color="#0a1d50"/><stop offset="1" stop-color="#180e42"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#639fff"/><stop offset="1" stop-color="#23154c"/>
+    </linearGradient>
+    <linearGradient id="right" x1=".25" y1="0" x2=".75" y2="1">
+      <stop stop-color="#1c51be"/><stop offset=".46" stop-color="#427cff"/><stop offset="1" stop-color="#a371ff"/>
+    </linearGradient>
+    <linearGradient id="left" x1=".85" y1="0" x2=".15" y2="1">
+      <stop stop-color="#f4ffff"/><stop offset=".48" stop-color="#50faff"/><stop offset="1" stop-color="#00a9ff"/>
+    </linearGradient>
+    <linearGradient id="link" x1="0" y1=".8" x2="1" y2=".2">
+      <stop stop-color="#0064de"/><stop offset=".53" stop-color="#25dcff"/><stop offset="1" stop-color="#bdffff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" stroke="url(#edge)" stroke-width="5" d="M512 78C704 78 800 78 873 151S946 320 946 512 946 800 873 873 704 946 512 946 224 946 151 873 78 704 78 512 78 224 151 151 320 78 512 78Z"/>
+  <path fill="url(#right)" d="M432 278Q465 218 512 218Q559 218 592 278L815 682Q857 765 763 765H688L479 375Z"/>
+  <path fill="url(#link)" d="M209 682L442 555Q477 536 512 555L568 586 326 757Q306 767 269 765Q174 765 209 682Z"/>
+  <path fill="url(#left)" d="M209 682L432 278Q465 218 512 218Q559 218 592 278L623 334Q575 261 520 357L345 674Q286 783 228 751Q192 731 209 682Z"/>
+</svg>

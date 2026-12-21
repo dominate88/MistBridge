@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="930" height="1410" viewBox="0 0 310 470">
+ <defs>
+  <linearGradient id="night" x2=".36" y2="1">
+   <stop stop-color="#0c193c"/><stop offset=".55" stop-color="#191541"/><stop offset="1" stop-color="#070f27"/>
+  </linearGradient>
+  <radialGradient id="azure">
+   <stop stop-color="#00dfff" stop-opacity=".58"/><stop offset=".48" stop-color="#006bff" stop-opacity=".4"/><stop offset="1" stop-color="#0055ff" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="violet">
+   <stop stop-color="#ba56ff" stop-opacity=".74"/><stop offset="1" stop-color="#5913ff" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="rim" x2=".88" y2=".55">
+   <stop stop-color="#ffffff"/><stop offset=".24" stop-color="#52fcff"/><stop offset=".5" stop-color="#5f89ff"/><stop offset=".73" stop-color="#ecfcff"/><stop offset="1" stop-color="#b670ff"/>
+  </linearGradient>
+  <linearGradient id="glass" x2=".85" y2="1">
+   <stop stop-color="#60fdff"/><stop offset=".29" stop-color="#328fff"/><stop offset=".58" stop-color="#2343d4"/><stop offset=".79" stop-color="#7c55ef"/><stop offset="1" stop-color="#42e0ff"/>
+  </linearGradient>
+  <linearGradient id="depth" x2="1" y2=".2">
+   <stop stop-color="#073475"/><stop offset=".5" stop-color="#3febff"/><stop offset=".54" stop-color="#253aaf"/><stop offset="1" stop-color="#e480ff"/>
+  </linearGradient>
+  <linearGradient id="lock" x2=".3" y2="1">
+   <stop stop-color="#ffffff"/><stop offset="1" stop-color="#9cecff"/>
+  </linearGradient>
+  <path id="shield" d="M155 132 L224 158 L224 211 Q224 262 155 300 Q86 262 86 211 L86 158Z"/>
+ </defs>
+ <rect width="310" height="470" fill="url(#night)"/>
+ <circle cx="224" cy="259" r="221" fill="url(#violet)"/>
+ <circle cx="93" cy="197" r="220" fill="url(#azure)"/>
+ <g fill="none" stroke="url(#rim)">
+  <circle cx="155" cy="216" r="113" stroke-opacity=".29" stroke-width=".6"/>
+  <circle cx="155" cy="216" r="106" stroke-dasharray="1 5" stroke-opacity=".65" stroke-width="2"/>
+  <circle cx="155" cy="216" r="132" stroke-dasharray="30 16 2 9" stroke-opacity=".25"/>
+ </g>
+ <use xlink:href="#shield" y="8" fill="url(#depth)" stroke="url(#rim)" stroke-width="1"/>
+ <use xlink:href="#shield" fill="url(#glass)" stroke="url(#rim)" stroke-width="3"/>
+ <use xlink:href="#shield" transform="translate(155 216) scale(.88) translate(-155 -216)" fill="#122375" fill-opacity=".43" stroke="#d0faff" stroke-opacity=".75"/>
+ <path d="M155 134 L155 298 Q88 260 88 210 V159Z" fill="#60ffff" fill-opacity=".13"/>
+ <path d="M87 159 L155 133 L224 159 L88 217Z" fill="white" fill-opacity=".12"/>
+ <path d="M136 206 V193 A19 19 0 0 1 174 193 V206" fill="none" stroke="url(#lock)" stroke-width="8"/>
+ <rect x="125" y="205" width="60" height="43" rx="9" fill="#0a1e99" fill-opacity=".5"/>
+ <rect x="125" y="201" width="60" height="43" rx="9" fill="url(#lock)" stroke="white"/>
+ <circle cx="155" cy="218" r="5" fill="#2347af"/>
+ <path d="M155 221 V230" stroke="#2347af" stroke-width="5" stroke-linecap="round"/>
+</svg>

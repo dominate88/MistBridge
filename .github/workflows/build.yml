@@ -1,0 +1,101 @@
+name: Build MistBridge
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # 单个平台失败时，其他平台继续生成可下载的产物。
+      fail-fast: false
+      matrix:
+        include:
+          - target: macos-arm64
+            os: macos-15
+            arch: clang_64
+          - target: windows-x64
+            os: windows-2022
+            arch: win64_msvc2022_64
+          - target: linux-x64
+            os: ubuntu-24.04
+            arch: linux_gcc_64
+
+    steps:
+      # 保持 Bash 脚本和 Go 补丁的 LF 换行，避免 Windows 检出时转换。
+      - name: Preserve LF on Windows
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      # 上游子模块未包含本地的异常退出恢复修复。
+      - name: Apply SingleApplication macOS fix
+        if: runner.os == 'macOS'
+        run: git -C 3rdparty/SingleApplication apply ../SingleApplication-macos.patch
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libgl1-mesa-dev libsecret-1-dev libxkbcommon-x11-dev
+
+      - uses: TheMrMilchmann/setup-msvc-dev@v4
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.0'
+          arch: ${{ matrix.arch }}
+          modules: qtwebsockets
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Build client
+        run: python build.py
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.x'
+          cache: false
+
+      - name: Test and build vpnagent
+        shell: bash
+        run: bash agent/build.sh vpnagent-local
+
+      # 用 tar 保留 Unix 可执行权限和 macOS 应用包内的符号链接。
+      - name: Collect macOS binaries
+        if: runner.os == 'macOS'
+        run: |
+          cp vpnagent-local out/bin/MistBridge.app/Contents/MacOS/vpnagent
+          macdeployqt out/bin/MistBridge.app -always-overwrite
+          tar -czf MistBridge-macos-arm64.tar.gz -C out/bin MistBridge.app
+
+      - name: Collect Windows binaries
+        if: runner.os == 'Windows'
+        run: |
+          windeployqt --release --no-translations out/bin/anylink.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item vpnagent-local out/bin/vpnagent.exe
+
+      - name: Collect Linux binaries
+        if: runner.os == 'Linux'
+        run: |
+          cp vpnagent-local out/opt/anylink/bin/vpnagent
+          tar -czf MistBridge-linux-x64.tar.gz -C out opt/anylink
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MistBridge-${{ matrix.target }}
+          path: ${{ runner.os == 'Windows' && 'out/bin/' || format('MistBridge-{0}.tar.gz', matrix.target) }}
+          if-no-files-found: error

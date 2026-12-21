@@ -1,0 +1,17 @@
+out
+build
+*.user
+.autosave
+*.7z
+*.tar.gz
+*.run
+*.exe
+*.app
+*.dmg
+FLGupr.json
+installer/config/*.png
+installer/config/*.ico
+installer/config/*.icns
+.idea
+.deps
+.DS_Store

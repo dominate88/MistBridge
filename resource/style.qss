@@ -1,0 +1,101 @@
+QWidget#AnyLink, QTabWidget#tabWidget::pane { background: #0d1227; border: none; }
+QTabWidget#tabWidget::tab-bar { alignment: center; }
+QTabBar::tab { color: #96a9bf; padding: 15px 25px 13px; font-size: 14px; border-bottom: 2px solid transparent; }
+QTabBar::tab:hover { color: white; }
+QTabBar::tab:selected { color: #7cdaff; border-bottom-color: #69bcff; }
+#tabWidget QLabel, #tabWidget QCheckBox { color: #d6e2f1; font-size: 14px; }
+#tabGateway QLabel#heading { font-size: 26px; font-weight: bold; color: #f4f9ff; }
+#tabGateway QLabel#subtitle { color: #99adc4; font-size: 13px; }
+#tabGateway QLineEdit, #tabGateway QComboBox {
+    background: #151f3a; border: 1px solid #33476c; border-radius: 8px;
+    color: #f2f7ff; padding: 0 12px; min-height: 40px; font-size: 14px;
+    selection-background-color: #166984;
+}
+#tabGateway QLineEdit:focus, #tabGateway QComboBox:focus { border-color: #63caff; }
+#tabWidget QPushButton {
+    border: none; border-radius: 8px; background: qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #536aff,stop:1 #196cf1); color: #ffffff;
+    font-size: 14px; font-weight: bold; min-height: 42px; margin-top: 12px;
+}
+#tabWidget QPushButton:hover { background: #547aff; }
+#tabWidget QPushButton:pressed { background: #3057d8; }
+#tabWidget QPushButton:disabled { background: #2b4051; color: #93acbf; }
+#loginForm QPushButton#back { background: transparent; color: #84cfff; min-height: 28px; margin: 0; font-weight: normal; }
+#loginForm QPushButton#back:hover { color: white; }
+#loginForm QPushButton#back:disabled { color: #708293; }
+QLabel#statusBar { border-top: 1px solid #243246; padding: 0 20px; min-height: 39px; color: #a3b6cc; font-size: 12px; }
+#loginForm QCheckBox { font-size: 13px; color: #b6c9e8; }
+#tabGateway QComboBox::drop-down { border: none; width: 32px; }
+#tabGateway QComboBox::down-arrow { image: url(:/assets/chevron.svg); width: 14px; height: 9px; }
+/* 使用下拉列表，避免 macOS 菜单将当前选项覆盖在输入框上。 */
+QComboBox#group { combobox-popup: 0; }
+QListView#groupOptions {
+    background: #151f3a; color: #e4efff; border: 1px solid #405782;
+    border-radius: 8px; padding: 4px; outline: none; font-size: 14px;
+}
+QListView#groupOptions::item { height: 34px; padding: 0 8px; border-radius: 5px; }
+QListView#groupOptions::item:hover { background: #24375c; }
+QListView#groupOptions::item:selected { background: #304e92; color: white; }
+
+/* 半透明遮罩保留网关上下文，验证操作集中在弹窗内。 */
+QFrame#otpShade { background: rgba(3, 7, 22, 175); }
+QFrame#otpCard {
+    background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #19284a,stop:1 #101930);
+    border: 1px solid #38527e; border-radius: 20px; min-width: 370px;
+}
+#otpCard QLabel { color: #b7c9e7; font-size: 14px; }
+#otpCard QLabel#otpTitle { color: #f5f8ff; font-size: 22px; font-weight: bold; }
+#otpCard QLineEdit {
+    background: #0b142b; color: white; border: 1px solid #405888; border-radius: 10px;
+    font-size: 24px; letter-spacing: 7px; min-height: 54px; margin: 6px 0;
+}
+#otpCard QLineEdit:focus { border-color: #71c9ff; }
+#otpCard QPushButton {
+    color: #d7e6ff; background: #263855; border-radius: 9px; min-height: 42px;
+    font-size: 14px; font-weight: bold;
+}
+#otpCard QPushButton:hover { background: #395175; }
+#otpCard QPushButton#otpConfirm { color: white; background: qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #536aff,stop:1 #196cf1); }
+#otpCard QPushButton#otpConfirm:hover { background: #557bff; }
+#otpCard QPushButton#otpConfirm:disabled { background: #263961; color: #8ba3cb; }
+
+#tabSplit QLabel, #tabSplit QCheckBox { color: #dce9ff; font-size: 14px; }
+#tabSplit QLabel#splitTitle { color: #f4f8ff; font-weight: bold; font-size: 22px; }
+#tabSplit QLabel#splitMessage, #tabSplit QLabel#splitHint { color: #97accd; font-size: 13px; }
+#tabSplit QCheckBox#splitEnabled { background: #192947; border-radius: 10px; padding: 14px; spacing: 10px; font-weight: bold; }
+#tabSplit QPushButton { margin: 0; padding: 0 14px; min-height: 36px; background: #213456; border-radius: 8px; color: #d2e5ff; font-size: 14px; }
+#tabSplit QPushButton:hover { background: #305084; }
+#tabSplit QPushButton#saveSplit { background: #376bf6; color: white; }
+#tabSplit QPushButton#saveSplit:hover { background: #537fff; }
+#tabSplit QPushButton#clearServices, #tabSplit QPushButton#clearAddresses { background: #412535; color: #ff99a1; }
+#tabSplit QPushButton:disabled, #tabSplit QPushButton#saveSplit:disabled { color: #8290ac; background: #1a253e; }
+#tabSplit QLineEdit, #tabSplit QListWidget { background: #151f39; border: 1px solid #314467; border-radius: 9px; color: #e0edff; font-size: 14px; }
+#tabSplit QLineEdit { min-height: 38px; padding: 0 12px; }
+#tabSplit QLineEdit:focus { border-color: #62caff; }
+#tabSplit QListWidget::item { height: 44px; padding: 0 10px; border-bottom: 1px solid #233556; }
+#tabSplit QListWidget::item:selected { background: #243d66; }
+#tabSplit QListWidget QPushButton { min-height: 28px; color: #ffaeb6; }
+#tabSplit QCheckBox#splitEnabled::indicator { width: 46px; height: 26px; }
+#tabSplit QCheckBox#splitEnabled::indicator:unchecked { image: url(:/assets/split-off.svg); }
+#tabSplit QCheckBox#splitEnabled::indicator:checked { image: url(:/assets/split-on.svg); }
+#tabSplit QPushButton#splitBack { padding: 0; font-size: 24px; }
+#tabSplit QScrollBar:vertical { width: 8px; background: transparent; }
+#tabSplit QScrollBar::handle:vertical { background: #42577b; border-radius: 4px; min-height: 35px; }
+#tabSplit QScrollBar::add-line:vertical, #tabSplit QScrollBar::sub-line:vertical { height: 0; }
+#tabSplit QListWidget#serviceList QCheckBox { padding-left: 12px; spacing: 12px; }
+/* 自绘开关与文字居中对齐，避免系统复选框贴在行顶。 */
+#tabSplit QListWidget#serviceList QCheckBox::indicator { width: 36px; height: 21px; }
+#tabSplit QListWidget#serviceList QCheckBox::indicator:unchecked { image: url(:/assets/split-off.svg); }
+#tabSplit QListWidget#serviceList QCheckBox::indicator:checked { image: url(:/assets/split-on.svg); }
+
+/* 连接面板与登录表单共用同一列，断开操作使用独立警示色。 */
+#connectedForm QFrame#addressPanel {
+    background: #14243d; border: 1px solid #304a6b; border-radius: 12px; min-height: 60px;
+}
+#connectedForm QLabel#ipTitle { color: #a4b9d5; }
+#connectedForm QLabel#assignedIp { color: #80efff; font-size: 19px; font-weight: bold; }
+#connectedForm QPushButton#buttonDisconnect {
+    background: #321e34; color: #ff97ab; border: 1px solid #87435e; border-radius: 10px;
+}
+#connectedForm QPushButton#buttonDisconnect:hover { background: #52243c; border-color: #ff809c; }
+#connectedForm QPushButton#buttonDisconnect:pressed { background: #68263d; }
+#connectedForm QPushButton#buttonDisconnect:disabled { color: #ac8495; border-color: #604157; }

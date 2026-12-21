@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Installer>
+    <Name>MistBridge</Name>
+    <Version>0.9.6</Version>
+    <Title>MistBridge</Title>
+    <Publisher>https://tlslink.com</Publisher>
+    <ProductUrl>https://tlslink.com</ProductUrl>
+    <InstallerApplicationIcon>anylink</InstallerApplicationIcon>
+    <StartMenuDir>MistBridge</StartMenuDir>
+    <TargetDir>@ApplicationsDir@/</TargetDir>
+    <RemoveTargetDir>true</RemoveTargetDir>
+    <WizardShowPageList>false</WizardShowPageList>
+    <SupportsModify>false</SupportsModify>
+    <RepositorySettingsPageVisible>false</RepositorySettingsPageVisible>
+    <MaintenanceToolName>uninstall</MaintenanceToolName>
+    <PersistentLocalCache>false</PersistentLocalCache>
+    <ControlScript>controller.js</ControlScript>
+    <DisableCommandLineInterface>true</DisableCommandLineInterface>
+    <DisableAuthorizationFallback>true</DisableAuthorizationFallback>
+    <SaveDefaultRepositories>false</SaveDefaultRepositories>
+</Installer>
