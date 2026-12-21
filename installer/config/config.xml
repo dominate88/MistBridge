@@ -3,8 +3,8 @@
     <Name>MistBridge</Name>
     <Version>0.9.6</Version>
     <Title>MistBridge</Title>
-    <Publisher>https://tlslink.com</Publisher>
-    <ProductUrl>https://tlslink.com</ProductUrl>
+    <Publisher>dominate88</Publisher>
+    <ProductUrl>https://github.com/dominate88/MistBridge</ProductUrl>
     <InstallerApplicationIcon>anylink</InstallerApplicationIcon>
     <StartMenuDir>MistBridge</StartMenuDir>
     <TargetDir>@ApplicationsDir@/</TargetDir>
