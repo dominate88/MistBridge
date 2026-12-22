@@ -21,8 +21,8 @@ Controller.prototype.IntroductionPageCallback = function()
 Controller.prototype.TargetDirectoryPageCallback = function()
 {
     var widget = gui.currentPageWidget()
-    widget.TargetDirectoryLineEdit.setEnabled(false)
-    widget.BrowseDirectoryButton.setEnabled(false)
+    widget.TargetDirectoryLineEdit.setEnabled(true)
+    widget.BrowseDirectoryButton.setEnabled(true)
 }
 
 Controller.prototype.onInstallationFinished = function ()
