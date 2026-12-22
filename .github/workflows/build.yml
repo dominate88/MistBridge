@@ -2,6 +2,8 @@ name: Build MistBridge
 
 on:
   workflow_dispatch:
+  push:
+    tags: ['v[0-9]*.[0-9]*.[0-9]*', '[0-9]*.[0-9]*.[0-9]*']
 
 permissions:
   contents: read
@@ -63,6 +65,9 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Sync release version
+        run: python installer/version.py
+
       - name: Build client
         run: python build.py
 
@@ -89,6 +94,8 @@ jobs:
           windeployqt --release --no-translations out/bin/anylink.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item vpnagent-local out/bin/vpnagent.exe
+          tar -czf MistBridge-windows-x64.tar.gz -C out bin
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Collect Linux binaries
         if: runner.os == 'Linux'
@@ -101,3 +108,33 @@ jobs:
           name: MistBridge-${{ matrix.target }}
           path: ${{ runner.os == 'Windows' && 'out/bin/' || format('MistBridge-{0}.tar.gz', matrix.target) }}
           if-no-files-found: error
+
+      # 保留原 Windows 目录制品，同时提供与其他平台相同的更新归档。
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: MistBridge-windows-x64-update
+          path: MistBridge-windows-x64.tar.gz
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: MistBridge-*
+          merge-multiple: true
+          path: archive
+      # 三个平台全部成功才创建草稿，发布前可补充说明和安装版附件。
+      - name: Stage portable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes
+          fi
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" archive/MistBridge-*.tar.gz --clobber

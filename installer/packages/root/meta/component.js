@@ -1,6 +1,10 @@
 function Component()
 {
-    component.setUpdateAvailable(false);
+    // 更新和卸载沿用已安装的目录，不能再次追加 AnyLink 子目录。
+    if (!installer.isInstaller()) {
+        component.addStopProcessForUpdateRequest(systemInfo.kernelType === "darwin" ? "MistBridge" : "anylink");
+        return;
+    }
 
     if (systemInfo.kernelType === "darwin") {
         installer.setValue("TargetDir", installer.value("HomeDir") + "/");

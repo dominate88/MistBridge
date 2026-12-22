@@ -1,0 +1,25 @@
+# MistBridge 应用内更新
+
+客户端启动约 3 秒后检查公开仓库 `dominate88/MistBridge` 的最新正式 Release，也可以点击窗口右下角或托盘菜单中的「检查更新」。首次切换需要先安装或解压一次包含更新器的版本。便携版放在可写目录中，macOS 需要能写入应用所在的文件夹。
+
+## 发布
+
+1. 将代码合并到默认分支，推送高于上一正式版的三段数字标签，例如 `v1.0.1` 或 `1.0.1`。不要给同一个版本同时打两种标签。
+2. 等待 **Build MistBridge** 完成。流水线用标签同步应用版本，创建 Release 草稿并上传三个便携包。只运行分支构建会生成 Actions 制品，不会发布更新。
+3. 如果分发过安装版，在草稿创建后用同一个标签运行 **Release** 工作流，例如 `gh workflow run release.yml --ref v1.0.1`。等待安装包和五个 IFW 仓库附件全部上传。没有 Apple 证书时只进行本地签名，macOS 可能阻止首次打开未经公证的安装包。
+4. 检查 GitHub 草稿中的文件、版本号和更新说明，再发布为最新正式版。不要改附件名。若相同标签已发布，重新运行工作流将替换同名附件，客户端不会重复安装同版本。
+
+| 来源 | 更新附件 |
+| --- | --- |
+| Build MistBridge | `MistBridge-{macos-arm64,windows-x64,linux-x64}.tar.gz` |
+| Release | `MistBridge-ifw-{macos-arm64,windows,linux,linux-latest,linux-arm64}.tar.gz` |
+
+## 更新行为
+
+仅提示比当前版本高且匹配当前构建的正式版。下载通过 HTTPS，按 GitHub Release 附件的大小和 SHA-256 摘要校验，不做独立发布者签名验证。仓库发布权限也就是分发更新的权限。下载阶段可以取消，确认安装会退出客户端并断开 VPN。
+
+便携版由独立脚本替换应用文件并重启，配置目录保持不变。正在使用的独立 vpnagent 服务可能需要手动重启。Windows 需要系统 tar.exe 和 Windows PowerShell，Linux 和 macOS 需要 /usr/bin/tar。安装版交给 Qt MaintenanceTool 从已下载的本地仓库更新，按向导确认权限，完成后重启。服务安装和移除沿用原组件脚本。
+
+## 发布前验证
+
+用前一版和新版本分别验证便携版及安装版。检查取消下载、网络中断、摘要不符时旧版仍能运行。确认升级后版本号、保存的网关和 VPN 连接正常，再次检查时应显示已是最新版。

@@ -43,7 +43,11 @@ defineTest(copyIcon) {
     export(QMAKE_POST_LINK)
 }
 
-VERSION = 0.9.6
+# 发布流水线把 Git 标签写入版本号，客户端与安装包共用同一版本。
+VERSION = 1.0.1
+DEFINES += MIST_VERSION=\\\"$$VERSION\\\"
+IFW_TARGET = $$(MIST_IFW_TARGET)
+!isEmpty(IFW_TARGET): DEFINES += MIST_IFW_TARGET=\\\"$$(MIST_IFW_TARGET)\\\"
 
 macx {
     # https://doc.qt.io/qt-6/qmake-variable-reference.html#qmake-info-plist The value of QMAKE_BUNDLE should not be set directly by the project.
@@ -85,6 +89,7 @@ linux:!android {
 DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
+    src/updater.cpp \
     src/anylink.cpp \
     src/common.cpp \
     src/configmanager.cpp \
@@ -98,6 +103,7 @@ SOURCES += \
     src/textbrowser.cpp
 
 HEADERS += \
+    src/updater.h \
     src/anylink.h \
     src/common.h \
     src/configmanager.h \

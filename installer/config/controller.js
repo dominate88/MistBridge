@@ -28,7 +28,7 @@ Controller.prototype.TargetDirectoryPageCallback = function()
 Controller.prototype.onInstallationFinished = function ()
 {
 
-    if (installer.isInstaller() && installer.status === QInstaller.Success) {
+    if ((installer.isInstaller() || installer.isUpdater()) && installer.status === QInstaller.Success) {
         if (systemInfo.kernelType === "linux") {
             installer.executeDetached("@TargetDir@/bin/anylink");
         } else if (systemInfo.kernelType === "winnt") {

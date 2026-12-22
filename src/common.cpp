@@ -4,7 +4,7 @@
 
 QString agentName = "AnyLink Secure Client";
 
-QString appVersion = "0.9.6";
+QString appVersion = MIST_VERSION;
 
 QString configLocation = "";
 QString tempLocation = "";

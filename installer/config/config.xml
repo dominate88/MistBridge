@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Installer>
     <Name>MistBridge</Name>
-    <Version>0.9.6</Version>
+    <Version>1.0.1</Version>
     <Title>MistBridge</Title>
     <Publisher>dominate88</Publisher>
     <ProductUrl>https://github.com/dominate88/MistBridge</ProductUrl>
@@ -10,12 +10,12 @@
     <TargetDir>@ApplicationsDir@/</TargetDir>
     <RemoveTargetDir>true</RemoveTargetDir>
     <WizardShowPageList>false</WizardShowPageList>
-    <SupportsModify>false</SupportsModify>
+    <SupportsModify>true</SupportsModify>
     <RepositorySettingsPageVisible>false</RepositorySettingsPageVisible>
     <MaintenanceToolName>uninstall</MaintenanceToolName>
     <PersistentLocalCache>false</PersistentLocalCache>
     <ControlScript>controller.js</ControlScript>
-    <DisableCommandLineInterface>true</DisableCommandLineInterface>
+    <DisableCommandLineInterface>false</DisableCommandLineInterface>
     <DisableAuthorizationFallback>true</DisableAuthorizationFallback>
     <SaveDefaultRepositories>false</SaveDefaultRepositories>
 </Installer>

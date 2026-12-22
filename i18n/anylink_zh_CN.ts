@@ -3,6 +3,8 @@
 <TS version="2.1" language="zh_CN">
 <context>
     <name>AnyLink</name>
+    <message><source>Check for updates</source><translation>检查更新</translation></message>
+    <message><source>Update failed. The previous version was restored.</source><translation>更新失败，已恢复原版本。</translation></message>
     <message><source>Connected</source><translation>已连接</translation></message>
     <message><source>Assigned IP</source><translation>分配的 IP 地址</translation></message>
     <message><source>Upload</source><translation>上行</translation></message>
@@ -148,11 +150,11 @@
         <source>Use local language for the UI</source>
         <translation>界面使用本地语言</translation>
     </message>
-    // <message>
-    //     <location line="+23"/>
-    //     <source>About</source>
-    //     <translation>帮助</translation>
-    // </message>
+    <!-- <message>
+        <location line="+23"/>
+        <source>About</source>
+        <translation>帮助</translation>
+    </message> -->
     <message>
         <location line="+126"/>
         <source>&lt;a href=&quot;https://github.com/dominate88/MistBridge/issues&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;Getting Help&lt;/span&gt;&lt;/a&gt;</source>
@@ -1020,5 +1022,26 @@
     <message><source>All IPv4 traffic uses the VPN except excluded destinations.</source><translation>除排除项外，所有 IPv4 流量均走 VPN。</translation></message>
     <message><source>Routes are retrieved when the VPN connects.</source><translation>连接 VPN 后自动获取网关路由。</translation></message>
     <message><source>Gateway routes (read-only)</source><translation>网关路由（只读）</translation></message>
+</context>
+<context>
+    <name>Updater</name>
+    <message><source>No public release is available yet.</source><translation>目前还没有公开的正式版本。</translation></message>
+    <message><source>Software update</source><translation>软件更新</translation></message>
+    <message><source>Cannot check GitHub Releases: %1</source><translation>无法检查 GitHub 发布版本：%1</translation></message>
+    <message><source>Invalid release version.</source><translation>发布版本号无效。</translation></message>
+    <message><source>You already have the latest version.</source><translation>当前已是最新版本。</translation></message>
+    <message><source>Invalid update metadata.</source><translation>更新包信息无效。</translation></message>
+    <message><source>Update MistBridge from %1 to %2? (%3 MB)
+The VPN will disconnect and the app will restart.</source><translation>是否将 MistBridge 从 %1 更新至 %2？（%3 MB）
+安装时会断开 VPN 并重启应用。</translation></message>
+    <message><source>No compatible update package in this release.</source><translation>该版本没有适用于当前平台和安装方式的更新包。</translation></message>
+    <message><source>Cannot write to the update directory.</source><translation>无法写入更新目录，请检查目录权限。</translation></message>
+    <message><source>Downloading update…</source><translation>正在下载更新…</translation></message>
+    <message><source>Cancel</source><translation>取消</translation></message>
+    <message><source>Download failed or the file did not pass the integrity check.</source><translation>下载失败或文件完整性校验未通过。</translation></message>
+    <message><source>Preparing update…</source><translation>正在准备更新…</translation></message>
+    <message><source>Cannot extract the update.</source><translation>无法解压更新包。</translation></message>
+    <message><source>Cannot prepare the update helper.</source><translation>无法准备更新程序。</translation></message>
+    <message><source>Cannot start the update helper.</source><translation>无法启动更新程序。</translation></message>
 </context>
 </TS>

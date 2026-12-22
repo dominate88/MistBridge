@@ -1,4 +1,5 @@
 #include "anylink.h"
+#include "updater.h"
 #include <QCloseEvent>
 #include <QFile>
 #include <QJsonValue>
@@ -44,6 +45,15 @@ AnyLink::AnyLink(QWidget *parent)
     center();
 
     network = new QNetworkAccessManager(this);
+    ui->labelUpdate->setText("<a href='update' style='color:#84cfff'>" + tr("Check for updates") + "</a>");
+    updater = new Updater(this);
+    connect(ui->labelUpdate, &QLabel::linkActivated, updater, [this]() { updater->check(true); });
+    // 首屏加载后静默检查，离线时不干扰登录。
+    if (QCoreApplication::arguments().contains("--update-failed")) {
+        QTimer::singleShot(0, this, [this]() { error(tr("Update failed. The previous version was restored."), this); });
+    } else {
+        QTimer::singleShot(3000, updater, [this]() { updater->check(false); });
+    }
     keyChain = new KeyChainClass(this);
     const auto saved = configManager->config["gateway"].toObject();
     ui->host->setText(saved.value("url").toString());
@@ -322,6 +332,10 @@ void AnyLink::createTrayIcon()
     trayIconMenu->addSeparator();
     trayIconMenu->addAction(actionConfig);
     trayIconMenu->addSeparator();
+    trayIconMenu->addAction(tr("Check for updates"), this, [this]() {
+        showNormal();
+        updater->check(true);
+    });
     trayIconMenu->addAction(actionQuit);
 
     trayIcon = new QSystemTrayIcon(this);

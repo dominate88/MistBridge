@@ -16,6 +16,7 @@ class JsonRpcWebSocketClient;
 class QNetworkAccessManager;
 class KeyChainClass;
 class DetailDialog;
+class Updater;
 class SplitTunnel;
 class QSystemTrayIcon;
 class QMenu;
@@ -60,6 +61,7 @@ private:
 
     QNetworkAccessManager *network;
     KeyChainClass *keyChain;
+    Updater *updater;
     QString gateway;
     bool otpRequired = false;
     SplitTunnel *splitTunnel = nullptr;
