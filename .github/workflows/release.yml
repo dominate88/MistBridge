@@ -160,7 +160,7 @@ jobs:
           7z a installer/packages/root/data/anylink.7z ./out/opt/anylink/*
           cd installer
           rm -fr packages/maintenance
-          wget -c -nv https://download.qt.io/online/qtsdkrepository/linux_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.0-0-202603231357ifw-linux-x64.7z
+          wget -c -nv https://download.qt.io/online/qtsdkrepository/linux_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.0-0-202603311245ifw-linux-x64.7z
           7z x -y 4.11*.7z
           ./bin/binarycreator --offline-only -c config/config.xml -p packages ${{ matrix.installer-name }}
           chmod +x ./*.run
@@ -177,7 +177,7 @@ jobs:
           7z a installer/packages/root/data/anylink.7z ./out/opt/anylink/*
           cd installer
           rm -fr packages/maintenance
-          wget -c -nv https://download.qt.io/online/qtsdkrepository/linux_arm64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.0-0-202603231357ifw-linux-arm64.7z
+          wget -c -nv https://download.qt.io/online/qtsdkrepository/linux_arm64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.0-0-202603311245ifw-linux-arm64.7z
           7z x -y 4.11*.7z
           ./bin/binarycreator --offline-only -c config/config.xml -p packages ${{ matrix.installer-name }}
           chmod +x ./*.run
