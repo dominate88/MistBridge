@@ -14,6 +14,8 @@
 | Build MistBridge | `MistBridge-{macos-arm64,windows-x64,linux-x64}.tar.gz` |
 | Release | `MistBridge-ifw-{macos-arm64,windows,linux,linux-latest,linux-arm64}.tar.gz` |
 
+旧版 Windows 和 Linux 便携客户端会检查更新包中的旧程序名。首次切换到 MistBridge.exe 或 MistBridge 时，请手动解压新版到新目录并从新程序启动，原有配置仍可使用。
+
 ## 更新行为
 
 仅提示比当前版本高且匹配当前构建的正式版。下载通过 HTTPS，按 GitHub Release 附件的大小和 SHA-256 摘要校验，不做独立发布者签名验证。仓库发布权限也就是分发更新的权限。下载阶段可以取消，确认安装会退出客户端并断开 VPN。

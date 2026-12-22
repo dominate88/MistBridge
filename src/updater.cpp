@@ -241,7 +241,7 @@ void Updater::install()
 #else
     // 在独立进程中等待本进程释放可执行文件，参数不拼接进命令字符串。
 #ifdef Q_OS_WIN
-    const QString entry = "/bin/anylink.exe";
+    const QString entry = "/bin/MistBridge.exe";
     QFile script(":/resource/update.ps1");
     if (!script.open(QIODevice::ReadOnly)) {
         return finish(tr("Cannot prepare the update helper."));
@@ -254,7 +254,7 @@ void Updater::install()
 #ifdef Q_OS_MACOS
     const QString entry = "/MistBridge.app/Contents/MacOS/MistBridge";
 #else
-    const QString entry = "/opt/anylink/bin/anylink";
+    const QString entry = "/opt/anylink/bin/MistBridge";
 #endif
     const QString script = "/update.sh";
     program = "/bin/sh";

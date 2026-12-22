@@ -4,5 +4,5 @@ Name=MistBridge
 Comment=A VPN client that utilizes TLS and DTLS for secure session establishment
 Terminal=false
 Icon=/opt/anylink/anylink.png
-Exec=/opt/anylink/bin/anylink
+Exec=/opt/anylink/bin/MistBridge
 StartupNotify=false

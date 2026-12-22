@@ -23,21 +23,21 @@ else
     # Linux 便携包只替换两个程序，保留同目录的用户文件。
     rollback() {
         trap - EXIT
-        for file in anylink vpnagent; do
+        for file in MistBridge vpnagent; do
             if [ -f "backup/$file" ]; then mv -f "backup/$file" "$target/$file"; fi
         done
         cd "$target"
-        ./anylink --update-failed &
+        ./MistBridge --update-failed &
         rm -rf "$stage"
     }
     trap rollback EXIT
-    for file in anylink vpnagent; do
+    for file in MistBridge vpnagent; do
         if [ -f "$target/$file" ]; then mv "$target/$file" backup/; fi
         mv "opt/anylink/bin/$file" "$target/"
     done
     trap - EXIT
     cd "$target"
-    ./anylink &
+    ./MistBridge &
 fi
 cd /
 rm -rf "$stage"

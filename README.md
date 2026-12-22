@@ -5,8 +5,8 @@
 | 产物 | 客户端入口 |
 | --- | --- |
 | MistBridge-macos-arm64 | 解开 tar.gz 后打开 `MistBridge.app` |
-| MistBridge-windows-x64 | `anylink.exe` |
-| MistBridge-linux-x64 | 解开 tar.gz 后运行 `opt/anylink/bin/anylink` |
+| MistBridge-windows-x64 | `MistBridge.exe` |
+| MistBridge-linux-x64 | 解开 tar.gz 后运行 `opt/anylink/bin/MistBridge` |
 
 每份产物包含客户端和 `vpnagent`。macOS 和 Windows 随附 Qt 运行库，Linux 需自行提供兼容的 Qt 6 运行库（包括 WebSockets、DBus）和 libsecret。构建不包含独立的 `sslcon`、Windows 的 `wintun.dll` 或服务安装步骤。需要完整安装包时使用原有的 Release 流程。
 
@@ -21,3 +21,7 @@ macOS 首次检出子模块后，在编译前执行一次 `git -C 3rdparty/Singl
 ## 许可证
 
 仓库原有的 [Apache 2.0 许可证](LICENSE) 保持不变。导入的 AnyLink 客户端源码随附 [GPLv3 许可证](LICENSE.GPL-3.0)，此次导入保留原有许可声明。第三方依赖的许可证见各子模块。
+
+
+Mac OS 运行程序被毁 执行下面命令
+xattr -d com.apple.quarantine "App路径"

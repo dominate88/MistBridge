@@ -20,7 +20,7 @@ jobs:
       matrix:
         include:
           - target: macos-arm64
-            os: macos-15
+            os: macos-26
             arch: clang_64
           - target: windows-x64
             os: windows-2022
@@ -91,7 +91,7 @@ jobs:
       - name: Collect Windows binaries
         if: runner.os == 'Windows'
         run: |
-          windeployqt --release --no-translations out/bin/anylink.exe
+          windeployqt --release --no-translations out/bin/MistBridge.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item vpnagent-local out/bin/vpnagent.exe
           tar -czf MistBridge-windows-x64.tar.gz -C out bin

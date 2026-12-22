@@ -45,6 +45,8 @@ defineTest(copyIcon) {
 
 # 发布流水线把 Git 标签写入版本号，客户端与安装包共用同一版本。
 VERSION = 1.0.1
+# 三个平台的主程序与安装器、更新器使用同一个名称。
+TARGET = MistBridge
 DEFINES += MIST_VERSION=\\\"$$VERSION\\\"
 IFW_TARGET = $$(MIST_IFW_TARGET)
 !isEmpty(IFW_TARGET): DEFINES += MIST_IFW_TARGET=\\\"$$(MIST_IFW_TARGET)\\\"
@@ -56,7 +58,6 @@ macx {
     HEADERS += src/macdockiconhandler.h
     SOURCES += src/macdockiconhandler.mm
 
-    TARGET = MistBridge
     # QMAKE_APPLE_DEVICE_ARCHS = x86_64
     ICON = resource/mac/anylink.icns
     QMAKE_INFO_PLIST = resource/mac/Info.plist

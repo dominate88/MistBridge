@@ -21,7 +21,7 @@ try {
         $installed += $relative
         [IO.File]::Move($file.FullName, $dest)
     }
-    Start-Process -FilePath (Join-Path $Target 'anylink.exe') -WorkingDirectory $Target
+    Start-Process -FilePath (Join-Path $Target 'MistBridge.exe') -WorkingDirectory $Target
 } catch {
     # 文件被占用等错误发生时，恢复已经移动的文件。
     foreach ($relative in $installed) {
@@ -30,7 +30,7 @@ try {
         [IO.File]::Delete($dest)
         if ([IO.File]::Exists($old)) { [IO.File]::Move($old, $dest) }
     }
-    Start-Process -FilePath (Join-Path $Target 'anylink.exe') -WorkingDirectory $Target -ArgumentList '--update-failed'
+    Start-Process -FilePath (Join-Path $Target 'MistBridge.exe') -WorkingDirectory $Target -ArgumentList '--update-failed'
 }
 Set-Location -LiteralPath $Target
 Remove-Item -LiteralPath $stage -Recurse -Force

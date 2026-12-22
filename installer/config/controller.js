@@ -30,9 +30,9 @@ Controller.prototype.onInstallationFinished = function ()
 
     if ((installer.isInstaller() || installer.isUpdater()) && installer.status === QInstaller.Success) {
         if (systemInfo.kernelType === "linux") {
-            installer.executeDetached("@TargetDir@/bin/anylink");
+            installer.executeDetached("@TargetDir@/bin/MistBridge");
         } else if (systemInfo.kernelType === "winnt") {
-            installer.executeDetached("@TargetDir@/anylink.exe");
+            installer.executeDetached("@TargetDir@/MistBridge.exe");
         } else if (systemInfo.kernelType === "darwin") {
             installer.executeDetached("@TargetDir@/MistBridge.app/Contents/MacOS/MistBridge");
         }

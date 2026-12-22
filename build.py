@@ -16,8 +16,8 @@ def main():
     # 产物名称与 anylink.pro 和发布流程保持一致。
     outputs = {
         "Darwin": "out/bin/MistBridge.app/Contents/MacOS/MistBridge",
-        "Windows": "out/bin/anylink.exe",
-        "Linux": "out/opt/anylink/bin/anylink",
+        "Windows": "out/bin/MistBridge.exe",
+        "Linux": "out/opt/anylink/bin/MistBridge",
     }
     if system not in outputs:
         sys.exit(f"不支持的平台：{system}")

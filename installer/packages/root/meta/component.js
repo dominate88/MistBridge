@@ -2,7 +2,7 @@ function Component()
 {
     // 更新和卸载沿用已安装的目录，不能再次追加 AnyLink 子目录。
     if (!installer.isInstaller()) {
-        component.addStopProcessForUpdateRequest(systemInfo.kernelType === "darwin" ? "MistBridge" : "anylink");
+        component.addStopProcessForUpdateRequest("MistBridge");
         return;
     }
 
@@ -33,14 +33,8 @@ function Component()
     }
 
     // kill self when install and uninstall
-    if (systemInfo.kernelType === "darwin") {
-        if (installer.isProcessRunning("MistBridge")) {
-            component.addStopProcessForUpdateRequest("MistBridge");
-        }
-    } else {
-        if (installer.isProcessRunning("anylink")) {
-            component.addStopProcessForUpdateRequest("anylink");
-        }
+    if (installer.isProcessRunning("MistBridge")) {
+        component.addStopProcessForUpdateRequest("MistBridge");
     }
 
     if (installer.isInstaller()) {
@@ -80,13 +74,13 @@ Component.prototype.createOperations = function()
 
         //开始菜单快捷方式
         component.addOperation("CreateShortcut",
-                               "@TargetDir@/anylink.exe",
+                               "@TargetDir@/MistBridge.exe",
                                "@StartMenuDir@/MistBridge.lnk",
                                "workingDirectory=@TargetDir@");
 
         //桌面快捷方式
         component.addOperation("CreateShortcut",
-                               "@TargetDir@/anylink.exe",
+                               "@TargetDir@/MistBridge.exe",
                                "@DesktopDir@/MistBridge.lnk",
                                "workingDirectory=@TargetDir@");
 
