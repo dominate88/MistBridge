@@ -20,7 +20,8 @@ jobs:
       matrix:
         include:
           - target: macos-arm64
-            os: macos-26
+#            os: macos-26
+            os: [self-hosted, macOS, ARM64]
             arch: clang_64
           - target: windows-x64
             os: windows-2022
