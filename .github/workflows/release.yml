@@ -79,7 +79,7 @@ jobs:
     - name: Install dependencies
       shell: bash
       run: |
-        if [[ "${{ matrix.os }}" == ubuntu* ]]; then
+        if [[ "$RUNNER_OS" == Linux ]]; then
           sudo apt-get update
           DEBIAN_FRONTEND=noninteractive sudo apt-get install -y -q --force-yes \
           automake cmake git wget libfuse2 desktop-file-utils tree \
@@ -108,10 +108,17 @@ jobs:
       uses: TheMrMilchmann/setup-msvc-dev@v4
       with:
         arch: x64
+    # 自托管 Mac 使用本机 Python，避免写入 /Users/runner 下的托管工具缓存。
+    - name: Prepare local Python
+      if: runner.os == 'macOS'
+      run: |
+        PATH="$HOME/.pyenv/shims:$PATH" python3 -m venv "$RUNNER_TEMP/qt-venv"
+        echo "$RUNNER_TEMP/qt-venv/bin" >> "$GITHUB_PATH"
     - name: Install Qt
       # https://github.com/jurplel/install-qt-action
       uses: jurplel/install-qt-action@v4
       with:
+        setup-python: ${{ runner.os != 'macOS' }}
         arch: ${{ matrix.arch }}
         version: ${{ matrix.qt }} # https://download.qt.io/online/qtsdkrepository/
         modules: ${{ matrix.qt-modules }}

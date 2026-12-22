@@ -56,13 +56,22 @@ jobs:
         with:
           arch: x64
 
+      # 自托管 Mac 使用本机 Python，避免写入 /Users/runner 下的托管工具缓存。
+      - name: Prepare local Python
+        if: runner.os == 'macOS'
+        run: |
+          PATH="$HOME/.pyenv/shims:$PATH" python3 -m venv "$RUNNER_TEMP/qt-venv"
+          echo "$RUNNER_TEMP/qt-venv/bin" >> "$GITHUB_PATH"
+
       - uses: jurplel/install-qt-action@v4
         with:
+          setup-python: ${{ runner.os != 'macOS' }}
           version: '6.10.3'
           arch: ${{ matrix.arch }}
           modules: qtwebsockets
 
       - uses: actions/setup-python@v6
+        if: runner.os != 'macOS'
         with:
           python-version: '3.12'
 
