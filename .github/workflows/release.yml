@@ -49,14 +49,14 @@ jobs:
       shell: bash
       run: |
         if [ "${{ matrix.build }}" = "linux-latest" ]; then
-          echo "ARCHIVE_NAME=anylink-client-linux_latest-amd64.tar.gz" >> $GITHUB_ENV
+          echo "ARCHIVE_NAME=anylink-client-linux_latest-amd64.run" >> $GITHUB_ENV
         elif [ "${{ matrix.build }}" = "linux" ]; then
-          echo "ARCHIVE_NAME=anylink-client-linux-amd64.tar.gz" >> $GITHUB_ENV
+          echo "ARCHIVE_NAME=anylink-client-linux-amd64.run" >> $GITHUB_ENV
         elif [ "${{ matrix.build }}" = "linux-arm64" ]; then
-          echo "ARCHIVE_NAME=anylink-client-linux-arm64.tar.gz" >> $GITHUB_ENV
+          echo "ARCHIVE_NAME=anylink-client-linux-arm64.run" >> $GITHUB_ENV
         elif [ "${{ matrix.build }}" = "windows" ]; then
           echo "ARCHIVE=anylink-client-windows10-amd64" >> $GITHUB_ENV
-          echo "ARCHIVE_NAME=anylink-client-windows10-amd64.zip" >> $GITHUB_ENV
+          echo "ARCHIVE_NAME=anylink-client-windows10-amd64.exe" >> $GITHUB_ENV
         elif [ "${{ matrix.build }}" = "macos-arm64" ]; then
           echo "ARCHIVE_NAME=anylink-client-macOS-arm64.dmg" >> $GITHUB_ENV
         fi
@@ -64,14 +64,14 @@ jobs:
       shell: bash
       run: |
         if [ "${{ matrix.build }}" = "linux-latest" ]; then
-          echo "ARCHIVE_NAME=anylink-client-${{ github.ref_name }}-linux_latest-amd64.tar.gz" >> $GITHUB_ENV
+          echo "ARCHIVE_NAME=anylink-client-${{ github.ref_name }}-linux_latest-amd64.run" >> $GITHUB_ENV
         elif [ "${{ matrix.build }}" = "linux" ]; then
-          echo "ARCHIVE_NAME=anylink-client-${{ github.ref_name }}-linux-amd64.tar.gz" >> $GITHUB_ENV
+          echo "ARCHIVE_NAME=anylink-client-${{ github.ref_name }}-linux-amd64.run" >> $GITHUB_ENV
         elif [ "${{ matrix.build }}" = "linux-arm64" ]; then
-          echo "ARCHIVE_NAME=anylink-client-${{ github.ref_name }}-linux-arm64.tar.gz" >> $GITHUB_ENV
+          echo "ARCHIVE_NAME=anylink-client-${{ github.ref_name }}-linux-arm64.run" >> $GITHUB_ENV
         elif [ "${{ matrix.build }}" = "windows" ]; then
           echo "ARCHIVE=anylink-client-${{ github.ref_name }}-windows10-amd64" >> $GITHUB_ENV
-          echo "ARCHIVE_NAME=anylink-client-${{ github.ref_name }}-windows10-amd64.zip" >> $GITHUB_ENV
+          echo "ARCHIVE_NAME=anylink-client-${{ github.ref_name }}-windows10-amd64.exe" >> $GITHUB_ENV
         elif [ "${{ matrix.build }}" = "macos-arm64" ]; then
           echo "ARCHIVE_NAME=anylink-client-${{ github.ref_name }}-macOS-arm64.dmg" >> $GITHUB_ENV
         fi
@@ -164,7 +164,7 @@ jobs:
           7z x -y 4.11*.7z
           ./bin/binarycreator --offline-only -c config/config.xml -p packages ${{ matrix.installer-name }}
           chmod +x ./*.run
-          tar -zcvf "${{ github.workspace }}"/archive/${{ env.ARCHIVE_NAME }} ${{ matrix.installer-name }}
+          cp ./*.run "${{ github.workspace }}"/archive/${{ env.ARCHIVE_NAME }}
         elif [ "${{ matrix.build }}" = "linux-arm64" ]; then
           # probonopd
           wget -c -nv "https://github.com/probonopd/linuxdeployqt/releases/download/continuous/linuxdeployqt-continuous-aarch64.AppImage"
@@ -181,7 +181,7 @@ jobs:
           7z x -y 4.11*.7z
           ./bin/binarycreator --offline-only -c config/config.xml -p packages ${{ matrix.installer-name }}
           chmod +x ./*.run
-          tar -zcvf "${{ github.workspace }}"/archive/${{ env.ARCHIVE_NAME }} ${{ matrix.installer-name }}
+          cp ./*.run "${{ github.workspace }}"/archive/${{ env.ARCHIVE_NAME }}
         elif [ "${{ matrix.build }}" = "windows" ]; then
           windeployqt out/bin/anylink.exe --no-translations --no-system-d3d-compiler --no-opengl-sw --no-svg
           curl -k -L -O https://github.com/tlslink/sslcon/releases/download/latest/sslcon-windows10-amd64.7z
@@ -196,7 +196,7 @@ jobs:
           ./bin/binarycreator.exe --offline-only -c config/config.xml -p packages ${{ matrix.installer-name }}
           # https://qt-project.atlassian.net/browse/QTIFW-2295
           editbin /subsystem:windows ${{ matrix.installer-name }}
-          7z a -tzip -r "${{ github.workspace }}"/archive/${{ env.ARCHIVE_NAME }} ${{ matrix.installer-name }}
+          cp ${{ matrix.installer-name }} "${{ github.workspace }}"/archive/${{ env.ARCHIVE_NAME }}
         elif [ "${{ matrix.build }}" = "macos-arm64" ]; then
           cd installer
           curl -k -O -L https://download.qt.io/online/qtsdkrepository/mac_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.0-0-202603311245ifw-mac-universal.7z
