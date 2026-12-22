@@ -41,7 +41,7 @@ jobs:
           qt-tools: 'tools_qtcreator_gui'
           installer-name: MistBridge-windows-amd64.exe
         - build: macos-arm64
-          os: macos-26
+          os: macos-15
           qt: 6.10.3
           arch: clang_64
           qt-modules: 'qtwebsockets'
