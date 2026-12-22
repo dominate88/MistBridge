@@ -160,7 +160,21 @@ jobs:
           7z a installer/packages/root/data/anylink.7z ./out/opt/anylink/*
           cd installer
           rm -fr packages/maintenance
-          wget -c -nv https://download.qt.io/online/qtsdkrepository/linux_x64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.0-0-202603311245ifw-linux-x64.7z
+          IFW_URL=$(python3 - <<'PY'
+          import urllib.request
+          import xml.etree.ElementTree as ET
+
+          base = "https://download.qt.io/online/qtsdkrepository/linux_x64/ifw"
+          package = "qt.tools.ifw.411"
+          root = ET.fromstring(urllib.request.urlopen(base + "/Updates.xml").read())
+          for update in root.findall("PackageUpdate"):
+              if update.findtext("Name") == package:
+                  archive = update.findtext("DownloadableArchives").split(",")[0].strip()
+                  print(base + "/tools_ifw_411/" + package + "/" + archive)
+                  break
+          PY
+          )
+          wget -c -nv "$IFW_URL"
           7z x -y 4.11*.7z
           ./bin/binarycreator --offline-only -c config/config.xml -p packages ${{ matrix.installer-name }}
           chmod +x ./*.run
@@ -177,7 +191,21 @@ jobs:
           7z a installer/packages/root/data/anylink.7z ./out/opt/anylink/*
           cd installer
           rm -fr packages/maintenance
-          wget -c -nv https://download.qt.io/online/qtsdkrepository/linux_arm64/ifw/tools_ifw_411/qt.tools.ifw.411/4.11.0-0-202603311245ifw-linux-arm64.7z
+          IFW_URL=$(python3 - <<'PY'
+          import urllib.request
+          import xml.etree.ElementTree as ET
+
+          base = "https://download.qt.io/online/qtsdkrepository/linux_arm64/ifw"
+          package = "qt.tools.ifw.411"
+          root = ET.fromstring(urllib.request.urlopen(base + "/Updates.xml").read())
+          for update in root.findall("PackageUpdate"):
+              if update.findtext("Name") == package:
+                  archive = update.findtext("DownloadableArchives").split(",")[0].strip()
+                  print(base + "/tools_ifw_411/" + package + "/" + archive)
+                  break
+          PY
+          )
+          wget -c -nv "$IFW_URL"
           7z x -y 4.11*.7z
           ./bin/binarycreator --offline-only -c config/config.xml -p packages ${{ matrix.installer-name }}
           chmod +x ./*.run
