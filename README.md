@@ -14,7 +14,7 @@
 
 安装 Python 3、Qt 6（含 WebSockets）和平台编译工具，执行 `git submodule update --init --recursive`，再运行 `python3 build.py`。可用环境变量 `QMAKE` 指定 qmake 的绝对路径。Windows 使用 MSVC 版 Qt，在 VS 2022 x64 Native Tools 命令行执行 `python build.py`。
 
-macOS 首次检出子模块后，在编译前执行一次 `git -C 3rdparty/SingleApplication apply ../SingleApplication-macos.patch`，以便程序异常退出后能重新启动。编译完成后执行 `open out/bin/MistBridge.app`。
+macOS 构建时，qmake 会自动将异常退出恢复补丁应用到构建目录中的源码副本，无需修改 SingleApplication 子模块。编译完成后执行 `open out/bin/MistBridge.app`。
 
 ![img](images/img.png)
 

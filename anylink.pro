@@ -5,6 +5,15 @@ TRANSLATIONS = i18n/anylink_zh_CN.ts
 
 win32|macx|linux:!android {
     include(3rdparty/SingleApplication/singleapplication.pri)
+    macx {
+        # 只给构建副本应用异常退出恢复补丁，保持 Git 子模块干净。
+        original = $$PWD/3rdparty/SingleApplication/singleapplication.cpp
+        patched = $$OUT_PWD/build/singleapplication.cpp
+        !mkpath($$OUT_PWD/build): error(Cannot create SingleApplication build directory)
+        !system(patch -s -f -o $$shell_quote($$patched) $$shell_quote($$original) < $$shell_quote($$PWD/3rdparty/SingleApplication-macos.patch)): error(SingleApplication macOS patch failed)
+        SOURCES -= $$original
+        SOURCES += $$patched
+    }
     include(3rdparty/qtkeychain/qtkeychain.pri)
     # used by SingleApplication
     DEFINES += QAPPLICATION_CLASS=QApplication

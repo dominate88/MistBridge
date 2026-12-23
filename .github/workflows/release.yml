@@ -136,10 +136,6 @@ jobs:
         cache: false
         cache-key-prefix: 'cache-qt'
         py7zrversion: '==1.1.0'
-    # 发布包与本地 macOS 客户端使用相同的异常退出恢复修复。
-    - name: Apply SingleApplication macOS fix
-      if: runner.os == 'macOS'
-      run: git -C 3rdparty/SingleApplication apply ../SingleApplication-macos.patch
     - name: Sync release version
       shell: bash
       run: python3 installer/version.py

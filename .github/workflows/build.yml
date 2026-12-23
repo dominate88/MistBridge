@@ -41,11 +41,6 @@ jobs:
         with:
           submodules: recursive
 
-      # 上游子模块未包含本地的异常退出恢复修复。
-      - name: Apply SingleApplication macOS fix
-        if: runner.os == 'macOS'
-        run: git -C 3rdparty/SingleApplication apply ../SingleApplication-macos.patch
-
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
