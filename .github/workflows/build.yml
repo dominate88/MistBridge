@@ -117,6 +117,7 @@ jobs:
         with:
           name: MistBridge-${{ matrix.target }}
           path: ${{ runner.os == 'Windows' && 'out/bin/' || format('MistBridge-{0}.tar.gz', matrix.target) }}
+          compression-level: 0
           if-no-files-found: error
 
       # 保留原 Windows 目录制品，同时提供与其他平台相同的更新归档。
@@ -125,6 +126,7 @@ jobs:
         with:
           name: MistBridge-windows-x64-update
           path: MistBridge-windows-x64.tar.gz
+          compression-level: 0
           if-no-files-found: error
 
   release:
