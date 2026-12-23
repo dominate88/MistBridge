@@ -108,17 +108,26 @@ jobs:
       uses: TheMrMilchmann/setup-msvc-dev@v4
       with:
         arch: x64
+    - uses: actions/checkout@v6
+      with:
+        submodules: recursive
+        fetch-depth: 0
     # 自托管 Mac 使用本机 Python，避免写入 /Users/runner 下的托管工具缓存。
-    - name: Prepare local Python
+    - name: Prepare local Python and Qt
+      id: macqt
       if: runner.os == 'macOS'
       run: |
         PATH="$HOME/.pyenv/shims:$PATH" python3 -m venv "$RUNNER_TEMP/qt-venv"
         echo "$RUNNER_TEMP/qt-venv/bin" >> "$GITHUB_PATH"
+        bash .github/scripts/prepare-macos-qt.sh ${{ matrix.qt }}
     - name: Install Qt
       # https://github.com/jurplel/install-qt-action
       uses: jurplel/install-qt-action@v4
+      if: steps.macqt.outputs.reuse != 'true'
       with:
         setup-python: ${{ runner.os != 'macOS' }}
+        # Mac 仅下载所需组件，跳过超时的 Qt 翻译包。
+        archives: ${{ runner.os == 'macOS' && 'qtbase qtsvg qtdeclarative qttools' || '' }}
         arch: ${{ matrix.arch }}
         version: ${{ matrix.qt }} # https://download.qt.io/online/qtsdkrepository/
         modules: ${{ matrix.qt-modules }}
@@ -127,10 +136,6 @@ jobs:
         cache: false
         cache-key-prefix: 'cache-qt'
         py7zrversion: '==1.1.0'
-    - uses: actions/checkout@v6
-      with:
-        submodules: recursive
-        fetch-depth: 0
     # 发布包与本地 macOS 客户端使用相同的异常退出恢复修复。
     - name: Apply SingleApplication macOS fix
       if: runner.os == 'macOS'
@@ -274,14 +279,21 @@ jobs:
       run: |
         # 每个平台目录结构不同，整体归档后才可作为单个 Release 附件。
         ./bin/repogen -p packages repository
-        tar -czf "../archive/MistBridge-ifw-$MIST_IFW_TARGET.tar.gz" -C repository .
+        tar -cf "../archive/MistBridge-ifw-$MIST_IFW_TARGET.tar" -C repository .
 
-    - name: Stage installer archive
+    # 单文件直传，下载后可直接使用安装包，无需再解开外层 ZIP。
+    - name: Upload installer
       uses: actions/upload-artifact@v7
       with:
-        name: ${{ matrix.build }}-installer
-        path: archive/*
-        compression-level: 0
+        path: archive/${{ env.ARCHIVE_NAME }}
+        archive: false
+        if-no-files-found: error
+
+    - name: Upload IFW repository
+      uses: actions/upload-artifact@v7
+      with:
+        path: archive/MistBridge-ifw-${{ matrix.build }}.tar
+        archive: false
         if-no-files-found: error
 
   publish:
@@ -291,13 +303,15 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
-          pattern: '*-installer'
+          pattern: 'MistBridge-*'
           merge-multiple: true
           path: archive
       - name: Attach installers and update repositories
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # 仅发布更新仓库时兼容现有客户端的 gzip 解包方式。
+          gzip archive/MistBridge-ifw-*.tar
           gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" archive/* --clobber
