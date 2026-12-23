@@ -54,7 +54,7 @@ func (s *ConnSession) UseTunnelDNS() bool {
 	return len(s.DNS) > 0 && (len(s.SplitInclude) == 0 || len(s.DynamicSplitIncludeDomains) > 0)
 }
 
-// 只有原本会进入 AnyLink 的地址才需要额外的排除路由。
+// 只有原本会进入 MistBridge 的地址才需要额外的排除路由。
 func (s *ConnSession) NeedsExcludeRoute(ip net.IP) bool {
 	if len(s.SplitInclude) == 0 {
 		return true

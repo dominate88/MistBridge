@@ -1,9 +1,9 @@
 #include "detaildialog.h"
 #include "ui_detaildialog.h"
-#include "anylink.h"
+#include "mistbridge.h"
 #include <QHostAddress>
 
-DetailDialog::DetailDialog(AnyLink *parent) :
+DetailDialog::DetailDialog(MistBridge *parent) :
     QDialog(parent),
     ui(new Ui::DetailDialog)
 {

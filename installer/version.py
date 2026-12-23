@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 from datetime import date
 
-project = Path("anylink.pro")
+project = Path("mistbridge.pro")
 source = project.read_text()
 current = re.search(r"^VERSION = (.+)$", source, re.M).group(1)
 version = current

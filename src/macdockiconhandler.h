@@ -6,6 +6,9 @@
 #define BITCOIN_QT_MACDOCKICONHANDLER_H
 
 #include <QObject>
+#include <QtGui/qwindowdefs.h>
+
+void alignWindowButtons(WId windowId, int navigationHeight);
 
 /** macOS-specific Dock icon handler.
  */

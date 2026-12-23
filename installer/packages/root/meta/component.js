@@ -1,6 +1,6 @@
 function Component()
 {
-    // 更新和卸载沿用已安装的目录，不能再次追加 AnyLink 子目录。
+    // 更新和卸载沿用已安装的目录，不能再次追加 MistBridge 子目录。
     if (!installer.isInstaller()) {
         component.addStopProcessForUpdateRequest("MistBridge");
         return;
@@ -14,11 +14,11 @@ function Component()
     var uninstaller = installer.value("MaintenanceToolName");
 
     if (systemInfo.kernelType === "linux") {
-        installer.setValue("TargetDir", targetDir + "anylink");
+        installer.setValue("TargetDir", targetDir + "mistbridge");
         uninstaller = installer.value("TargetDir") + "/" + uninstaller;
 
     } else if (systemInfo.kernelType === "winnt") {
-        installer.setValue("TargetDir", targetDir + "AnyLink");
+        installer.setValue("TargetDir", targetDir + "MistBridge");
         uninstaller = installer.value("TargetDir") + "/" + uninstaller + ".exe";
 
         console.log("csc_ui running status: " + installer.isProcessRunning("csc_ui"))
@@ -28,7 +28,7 @@ function Component()
             component.addStopProcessForUpdateRequest("csc_ui");
         }
     } else if (systemInfo.kernelType === "darwin") {
-        installer.setValue("TargetDir", targetDir + "AnyLink");
+        installer.setValue("TargetDir", targetDir + "MistBridge");
         uninstaller = installer.value("TargetDir") + "/" + uninstaller + ".app/Contents/MacOS/uninstall";
     }
 
@@ -53,8 +53,9 @@ Component.prototype.createOperations = function()
         // The default implementation is recursively creating Copy and Mkdir operations for all files and folders within path.
         component.createOperations();
 
-        // will be auto removed on uninstall
-        component.addOperation("Copy", "@TargetDir@/anylink.desktop", "/usr/share/applications/anylink.desktop");
+        // 旧安装升级时沿用原目录，桌面入口必须指向实际安装位置。
+        component.addOperation("Replace", "@TargetDir@/mistbridge.desktop", "/opt/mistbridge/", "@TargetDir@/", "string");
+        component.addOperation("Copy", "@TargetDir@/mistbridge.desktop", "/usr/share/applications/mistbridge.desktop");
 
         // install and start the service or stop and remove the service
         component.addElevatedOperation("Execute", "@TargetDir@/bin/vpnagent","install",

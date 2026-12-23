@@ -33,7 +33,7 @@ else
     trap rollback EXIT
     for file in MistBridge vpnagent; do
         if [ -f "$target/$file" ]; then mv "$target/$file" backup/; fi
-        mv "opt/anylink/bin/$file" "$target/"
+        mv "opt/mistbridge/bin/$file" "$target/"
     done
     trap - EXIT
     cd "$target"

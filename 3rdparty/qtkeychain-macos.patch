@@ -1,0 +1,17 @@
+--- keychain_apple.mm
++++ keychain_apple.mm
+@@ -166,5 +166,12 @@
+         CFTypeRef dataRef = nil;
+-        const OSStatus status = SecItemCopyMatching((__bridge CFDictionaryRef)query, &dataRef);
++        // 登录钥匙串可能需要用户授权，自动填充只允许静默读取。
++        OSStatus status = errSecInteractionNotAllowed;
++        Boolean allowed = false;
++        if (SecKeychainGetUserInteractionAllowed(&allowed) == errSecSuccess
++                && SecKeychainSetUserInteractionAllowed(false) == errSecSuccess) {
++            status = SecItemCopyMatching((__bridge CFDictionaryRef)query, &dataRef);
++            SecKeychainSetUserInteractionAllowed(allowed);
++        }
+-
++
+         if (status == errSecSuccess) {
+             const CFDataRef castedDataRef = (CFDataRef)dataRef;

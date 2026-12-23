@@ -254,7 +254,7 @@ void Updater::install()
 #ifdef Q_OS_MACOS
     const QString entry = "/MistBridge.app/Contents/MacOS/MistBridge";
 #else
-    const QString entry = "/opt/anylink/bin/MistBridge";
+    const QString entry = "/opt/mistbridge/bin/MistBridge";
 #endif
     const QString script = "/update.sh";
     program = "/bin/sh";

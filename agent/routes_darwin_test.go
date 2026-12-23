@@ -64,7 +64,7 @@ func TestStaticSplitRoutes(t *testing.T) {
 	}
 }
 
-// 两个隧道并存时，只有网关指定的域名应使用 AnyLink 的解析器。
+// 两个隧道并存时，只有网关指定的域名应使用 MistBridge 的解析器。
 func TestScopedDNS(t *testing.T) {
 	s := &session.ConnSession{TunName: "utun8", VPNAddress: "10.1.1.2", DNS: []string{"10.1.1.53"},
 		SplitInclude: []string{"192.0.0.0/8"}, DynamicSplitIncludeDomains: []string{"*.Corp.Example", "", ".internal.example.", " "},

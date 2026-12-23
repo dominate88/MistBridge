@@ -1,5 +1,5 @@
-#ifndef ANYLINK_H
-#define ANYLINK_H
+#ifndef MISTBRIDGE_H
+#define MISTBRIDGE_H
 
 #include <QWidget>
 #include <QIcon>
@@ -8,7 +8,7 @@
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
-class AnyLink;
+class MistBridge;
 }
 QT_END_NAMESPACE
 
@@ -22,15 +22,15 @@ class QSystemTrayIcon;
 class QMenu;
 class QComboBox;
 
-class AnyLink : public QWidget
+class MistBridge : public QWidget
 {
     Q_OBJECT
 
 public:
     enum { STATUS, CONFIG, CONNECT, DISCONNECT, RECONNECT, INTERFACE, ABORT, STAT };
 
-    AnyLink(QWidget *parent = nullptr);
-    ~AnyLink();
+    MistBridge(QWidget *parent = nullptr);
+    ~MistBridge();
 
     JsonRpcWebSocketClient *rpc = nullptr;
 
@@ -42,9 +42,19 @@ signals:
 protected:
     void closeEvent(QCloseEvent *event) override;
     void showEvent(QShowEvent *event) override;
+#ifdef Q_OS_MACOS
+    bool eventFilter(QObject *watched, QEvent *event) override;
+#endif
 
 private:
-    Ui::AnyLink *ui;
+#ifdef Q_OS_MACOS
+    // 记录页签按下位置，区分点击切页和拖动窗口。
+    QPoint pressPosition;
+    QPoint dragOffset;
+    bool headerPressed = false;
+    bool draggingWindow = false;
+#endif
+    Ui::MistBridge *ui;
     QSystemTrayIcon *trayIcon = nullptr;
     QMenu *trayIconMenu;
     QComboBox *iconComboBox;
@@ -55,9 +65,14 @@ private:
 
     void resetTraffic();
 
+#ifdef Q_OS_MACOS
+    // 菜单栏单独使用头像，Dock 和窗口仍用应用图标。
+    QIcon iconConnected, iconNotConnected, iconConnecting;
+#else
     QIcon iconConnected = QIcon(":/assets/connected.png");
     QIcon iconNotConnected = QIcon(":/assets/notconnected.png");
     QIcon iconConnecting = QIcon(":/assets/connecting.png");
+#endif
 
     QNetworkAccessManager *network;
     KeyChainClass *keyChain;
@@ -100,4 +115,4 @@ private slots:
     void on_buttonDetails_clicked();
     void on_buttonSecurityTips_clicked();
 };
-#endif // ANYLINK_H
+#endif // MISTBRIDGE_H

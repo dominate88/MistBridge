@@ -1,4 +1,4 @@
-#include "anylink.h"
+#include "mistbridge.h"
 #include "updater.h"
 #include <QCloseEvent>
 #include <QFile>
@@ -13,24 +13,38 @@
 #include <QNetworkReply>
 #include <QXmlStreamReader>
 #include "textbrowser.h"
-#include "ui_anylink.h"
+#include "ui_mistbridge.h"
 
 #if defined(Q_OS_MACOS)
 #include "macdockiconhandler.h"
 #endif
 
-AnyLink::AnyLink(QWidget *parent)
+MistBridge::MistBridge(QWidget *parent)
     : QWidget(parent)
-    , ui(new Ui::AnyLink), m_vpnConnected(false)
+    , ui(new Ui::MistBridge), m_vpnConnected(false)
 {
     ui->setupUi(this);
 #ifndef Q_OS_MACOS
     setWindowFlags(Qt::Dialog);
-#else
-    setWindowFlags(Qt::CustomizeWindowHint | Qt::WindowTitleHint | Qt::WindowMinimizeButtonHint
-                   | Qt::WindowCloseButtonHint);
-#endif
     setWindowTitle(tr("MistBridge") + " v" + appVersion);
+#else
+    // 导航铺到原生标题栏下方，保留 macOS 窗口按钮。
+    setWindowFlags(Qt::CustomizeWindowHint | Qt::WindowTitleHint | Qt::WindowMinimizeButtonHint
+                   | Qt::WindowCloseButtonHint | Qt::ExpandedClientAreaHint | Qt::NoTitleBarBackgroundHint);
+    setAttribute(Qt::WA_ContentsMarginsRespectsSafeArea, false);
+
+    // 插画与导航共用窗口顶边，原表单仍从插画右侧开始。
+    ui->artwork->setParent(ui->tabWidget);
+    ui->gatewayLayout->setContentsMargins(ui->artwork->width(), 0, 0, 0);
+    ui->artwork->setMaximumHeight(QWIDGETSIZE_MAX);
+    ui->artwork->setAttribute(Qt::WA_TransparentForMouseEvents);
+    ui->tabWidget->tabBar()->raise();
+    connect(ui->tabWidget, &QTabWidget::currentChanged, this, [this]() {
+        ui->artwork->setVisible(ui->tabWidget->currentWidget() == ui->tabGateway);
+    });
+    ui->tabWidget->installEventFilter(this);
+    ui->tabWidget->tabBar()->installEventFilter(this);
+#endif
 
     // 使用普通列表委托，去掉系统菜单的勾选列和额外缩进。
     auto *options = new QListView(ui->group);
@@ -40,7 +54,15 @@ AnyLink::AnyLink(QWidget *parent)
     // 从导航中移除状态页，保留后台状态更新仍引用的控件。
     ui->tabWidget->removeTab(ui->tabWidget->indexOf(ui->tabStatus));
     loadStyleSheet(":/resource/style.qss");
-    setWindowIcon(QIcon(":/assets/anylink64.png"));
+    setWindowIcon(QIcon(":/assets/mistbridge64.png"));
+    ui->aboutVersion->setText("v" + appVersion);
+    // 使用编译日期，保证同一版本跨年运行时仍显示构建年份。
+    ui->aboutCopyright->setText(QStringLiteral("© %1 <a href='https://github.com/dominate88/MistBridge' "
+                                               "style='color:#84cfff;text-decoration:none'>MistBridge</a>")
+                                    .arg(QString::fromLatin1(__DATE__).right(4)));
+    connect(ui->buttonHelp, &QPushButton::clicked, this, []() {
+        QDesktopServices::openUrl(QUrl("https://github.com/dominate88/MistBridge/issues"));
+    });
     setFixedSize(size());
     center();
 
@@ -57,9 +79,9 @@ AnyLink::AnyLink(QWidget *parent)
     keyChain = new KeyChainClass(this);
     const auto saved = configManager->config["gateway"].toObject();
     ui->host->setText(saved.value("url").toString());
-    connect(ui->next, &QPushButton::clicked, this, &AnyLink::discoverGateway);
+    connect(ui->next, &QPushButton::clicked, this, &MistBridge::discoverGateway);
     connect(ui->host, &QLineEdit::returnPressed, ui->next, &QPushButton::click);
-    connect(ui->back, &QPushButton::clicked, this, &AnyLink::showHost);
+    connect(ui->back, &QPushButton::clicked, this, &MistBridge::showHost);
     connect(ui->account, &QLineEdit::returnPressed, this, [this]() { ui->password->setFocus(); });
     connect(ui->password, &QLineEdit::returnPressed, ui->buttonConnect, &QPushButton::click);
     connect(ui->account, &QLineEdit::textEdited, ui->password, &QLineEdit::clear);
@@ -76,11 +98,11 @@ AnyLink::AnyLink(QWidget *parent)
     ui->connectedForm->hide();
     ui->upload->setup("↑  " + tr("Upload"), QColor("#b398ff"));
     ui->download->setup("↓  " + tr("Download"), QColor("#50e8eb"));
-    connect(ui->buttonDisconnect, &QPushButton::clicked, this, &AnyLink::disconnectVPN);
+    connect(ui->buttonDisconnect, &QPushButton::clicked, this, &MistBridge::disconnectVPN);
     showHost();
 }
 
-void AnyLink::showHost()
+void MistBridge::showHost()
 {
     // 同时隐藏其他页签，避免通过 Ctrl+Tab 绕过主机验证。
     for (int i = 1; i < ui->tabWidget->count(); ++i) {
@@ -104,7 +126,7 @@ void AnyLink::showHost()
 }
 
 // 仅发送 OpenConnect 初始化报文，验证成功前不读取或发送账号密码。
-void AnyLink::discoverGateway()
+void MistBridge::discoverGateway()
 {
     QString address = ui->host->text().trimmed();
     if (!address.contains("://")) {
@@ -193,7 +215,7 @@ void AnyLink::discoverGateway()
     });
 }
 
-void AnyLink::showLogin()
+void MistBridge::showLogin()
 {
     for (int i = 1; i < ui->tabWidget->count(); ++i) {
         ui->tabWidget->setTabVisible(i, true);
@@ -204,6 +226,8 @@ void AnyLink::showLogin()
     ui->heading->setText(tr("Gateway sign-in"));
     ui->subtitle->setText(gateway);
     ui->account->setFocus();
+    // 本地文件会同步回填，读取前先恢复密码框的可编辑状态。
+    setBusy(false);
     const auto saved = configManager->config["gateway"].toObject();
     if (saved["url"].toString() != ui->host->text()) {
         // 只有新主机通过验证才替换本地配置，输错地址仍保留原配置。
@@ -223,10 +247,9 @@ void AnyLink::showLogin()
             keyChain->readKey(gateway + "/" + ui->account->text());
         }
     }
-    setBusy(false);
 }
 
-void AnyLink::forgetPassword()
+void MistBridge::forgetPassword()
 {
     const auto saved = configManager->config["gateway"].toObject();
     const QString account = saved["username"].toString();
@@ -236,7 +259,7 @@ void AnyLink::forgetPassword()
     }
 }
 
-void AnyLink::setBusy(bool busy)
+void MistBridge::setBusy(bool busy)
 {
     bool editable = !busy && !m_vpnConnected;
     ui->account->setEnabled(editable);
@@ -251,9 +274,9 @@ void AnyLink::setBusy(bool busy)
     ui->buttonDisconnect->setEnabled(actionDisconnect->isEnabled());
 }
 
-AnyLink::~AnyLink() { delete ui; }
+MistBridge::~MistBridge() { delete ui; }
 
-void AnyLink::closeEvent(QCloseEvent *event)
+void MistBridge::closeEvent(QCloseEvent *event)
 {
     if(m_vpnConnected) {
         hide();
@@ -266,15 +289,68 @@ void AnyLink::closeEvent(QCloseEvent *event)
     }
 }
 
-void AnyLink::showEvent(QShowEvent *event)
+#ifdef Q_OS_MACOS
+bool MistBridge::eventFilter(QObject *watched, QEvent *event)
 {
+    auto *bar = ui->tabWidget->tabBar();
+    if (watched == ui->tabWidget && event->type() == QEvent::Resize) {
+        ui->artwork->setGeometry(0, 0, ui->artwork->width(), ui->tabWidget->height());
+    }
+    if (event->type() == QEvent::MouseButtonPress) {
+        auto *mouse = static_cast<QMouseEvent *>(event);
+        if (mouse->button() == Qt::LeftButton && mouse->position().y() < bar->sizeHint().height()) {
+            // 插画、空白和页签共用拖动区域，保留按下时鼠标相对窗口的位置。
+            pressPosition = mouse->globalPosition().toPoint();
+            dragOffset = pressPosition - pos();
+            headerPressed = true;
+            draggingWindow = false;
+            return true;
+        }
+    } else if (headerPressed && event->type() == QEvent::MouseMove) {
+        auto *mouse = static_cast<QMouseEvent *>(event);
+        if (!(mouse->buttons() & Qt::LeftButton)) {
+            headerPressed = false;
+            return false;
+        }
+        const QPoint cursor = mouse->globalPosition().toPoint();
+        if (draggingWindow || (cursor - pressPosition).manhattanLength() >= QApplication::startDragDistance()) {
+            draggingWindow = true;
+            move(cursor - dragOffset);
+        }
+        return true;
+    } else if (headerPressed && event->type() == QEvent::MouseButtonRelease) {
+        auto *mouse = static_cast<QMouseEvent *>(event);
+        if (mouse->button() == Qt::LeftButton) {
+            headerPressed = false;
+            // 只有在同一页签上单击松开才切页，拖过其他页签时不触发。
+            if (!draggingWindow && watched == bar) {
+                const int index = bar->tabAt(bar->mapFromGlobal(pressPosition));
+                if (index >= 0 && bar->isTabEnabled(index) && bar->tabAt(mouse->position().toPoint()) == index) {
+                    bar->setCurrentIndex(index);
+                }
+            }
+            return true;
+        }
+    }
+    return QWidget::eventFilter(watched, event);
+}
+#endif
+
+void MistBridge::showEvent(QShowEvent *event)
+{
+#ifdef Q_OS_MACOS
+    // 等系统完成标题栏布局后再对齐，包含从托盘重新打开的情况。
+    QTimer::singleShot(0, this, [this]() {
+        alignWindowButtons(winId(), ui->tabWidget->tabBar()->sizeHint().height());
+    });
+#endif
     if(trayIcon == nullptr) {
         afterShowOneTime();
     }
     event->accept();
 }
 
-void AnyLink::center()
+void MistBridge::center()
 {
     QRect screenGeometry = screen()->geometry();
     QRect windowGeometry = frameGeometry();
@@ -286,7 +362,7 @@ void AnyLink::center()
     move(centerPoint);
 }
 
-void AnyLink::loadStyleSheet(const QString &styleSheetFile)
+void MistBridge::loadStyleSheet(const QString &styleSheetFile)
 
 {
     QFile file(styleSheetFile);
@@ -299,14 +375,14 @@ void AnyLink::loadStyleSheet(const QString &styleSheetFile)
     }
 }
 
-void AnyLink::createTrayActions()
+void MistBridge::createTrayActions()
 {
     actionConnect = new QAction(tr("Connect Gateway"), this);
     // not lambda must have this
-    connect(actionConnect, &QAction::triggered, this, &AnyLink::connectVPN);
+    connect(actionConnect, &QAction::triggered, this, &MistBridge::connectVPN);
 
     actionDisconnect = new QAction(tr("Disconnect Gateway"), this);
-    connect(actionDisconnect, &QAction::triggered, this, &AnyLink::disconnectVPN);
+    connect(actionDisconnect, &QAction::triggered, this, &MistBridge::disconnectVPN);
 
     actionConfig = new QAction(tr("Show Panel"), this);
     connect(actionConfig, &QAction::triggered, this, [this]() {
@@ -324,8 +400,28 @@ void AnyLink::createTrayActions()
     });
 }
 
-void AnyLink::createTrayIcon()
+void MistBridge::createTrayIcon()
 {
+#ifdef Q_OS_MACOS
+    // 按高分屏尺寸绘制状态点，白色描边让深浅菜单栏都能看清。
+    const QPixmap portrait = QPixmap(":/assets/menu-girl.png").scaled(
+        36, 36, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    auto menuIcon = [&portrait](const QColor &color) {
+        QPixmap icon(40, 40);
+        icon.fill(Qt::transparent);
+        QPainter painter(&icon);
+        painter.drawPixmap((40 - portrait.width()) / 2, (40 - portrait.height()) / 2, portrait);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(QPen(Qt::white, 2));
+        painter.setBrush(color);
+        painter.drawEllipse(QPoint(32, 32), 6, 6);
+        painter.end();
+        return QIcon(icon);
+    };
+    iconConnected = menuIcon(QColor("#14bd79"));
+    iconConnecting = menuIcon(QColor("#ffad20"));
+    iconNotConnected = menuIcon(QColor("#818698"));
+#endif
     trayIconMenu = new QMenu(this);
     trayIconMenu->addAction(actionConnect);
     trayIconMenu->addAction(actionDisconnect);
@@ -343,7 +439,8 @@ void AnyLink::createTrayIcon()
     trayIcon->setIcon(iconNotConnected);
 
 #if defined(Q_OS_MACOS)
-    // Note: On macOS, the Dock icon is used to provide the tray's functionality.
+    // 启动即显示菜单栏头像，连接状态变化时原位更新，不依赖关闭窗口。
+    trayIcon->show();
     MacDockIconHandler* dockIconHandler = MacDockIconHandler::instance();
     connect(dockIconHandler, &MacDockIconHandler::dockIconClicked, this, [this]() { showNormal(); });
     trayIconMenu->setAsDockMenu();
@@ -361,7 +458,7 @@ void AnyLink::createTrayIcon()
 #endif
 }
 
-void AnyLink::initConfig()
+void MistBridge::initConfig()
 {
     splitTunnel = new SplitTunnel(ui->tabSplit);
     ui->splitLayout->addWidget(splitTunnel);
@@ -417,7 +514,7 @@ void AnyLink::initConfig()
     });
 }
 
-void AnyLink::afterShowOneTime()
+void MistBridge::afterShowOneTime()
 {
     createTrayActions();
     createTrayIcon();
@@ -445,7 +542,7 @@ void AnyLink::afterShowOneTime()
             rpc->callAsync("stat", STAT);
         }
     });
-    connect(this, &AnyLink::vpnConnected, this, [this]() {
+    connect(this, &MistBridge::vpnConnected, this, [this]() {
         m_vpnConnected = true;
         ui->tabWidget->setCurrentWidget(ui->tabGateway);
         ui->loginForm->hide();
@@ -465,7 +562,7 @@ void AnyLink::afterShowOneTime()
         timer.start(60 * 1000);
     });
 
-    connect(this, &AnyLink::vpnClosed, [this]() {
+    connect(this, &MistBridge::vpnClosed, [this]() {
         // 服务未就绪也可能发出关闭信号，只有已连接页面需要恢复登录表单。
         if (m_vpnConnected) {
             trafficTimer.stop();
@@ -551,14 +648,14 @@ void AnyLink::afterShowOneTime()
     }
 }
 
-void AnyLink::resetTraffic()
+void MistBridge::resetTraffic()
 {
     sampleClock.invalidate();
     ui->upload->reset();
     ui->download->reset();
 }
 
-void AnyLink::resetVPNStatus()
+void MistBridge::resetVPNStatus()
 {
     ui->labelChannelType->clear();
     ui->labelTlsCipherSuite->clear();
@@ -575,7 +672,7 @@ void AnyLink::resetVPNStatus()
     splitTunnel->setStatus({});
 }
 
-void AnyLink::saveConfig()
+void MistBridge::saveConfig()
 {
     configManager->saveConfig();
 }
@@ -583,7 +680,7 @@ void AnyLink::saveConfig()
 /**
  * called by JsonRpcWebSocketClient::connected and every time setting changed
  */
-void AnyLink::configVPN()
+void MistBridge::configVPN()
 {
     if(rpc->isConnected()) {
         QJsonObject args{{"log_level", ui->checkBoxDebug->isChecked() ? "Debug" : "Info"},
@@ -598,7 +695,7 @@ void AnyLink::configVPN()
 }
 
 // 口令仅存活于本次弹窗，取消或关闭时不发起认证。
-QString AnyLink::requestOtp()
+QString MistBridge::requestOtp()
 {
     QDialog dialog(this, Qt::Dialog | Qt::FramelessWindowHint);
     dialog.setObjectName("otpDialog");
@@ -655,7 +752,7 @@ QString AnyLink::requestOtp()
     return dialog.exec() == QDialog::Accepted ? code->text() : QString();
 }
 
-void AnyLink::connectVPN(bool reconnect)
+void MistBridge::connectVPN(bool reconnect)
 {
     if (!rpc || !rpc->isConnected() || gateway.isEmpty() || !ui->buttonConnect->isEnabled() || m_vpnConnected) {
         return;
@@ -698,6 +795,7 @@ void AnyLink::connectVPN(bool reconnect)
             }
             return;
         }
+        ui->statusBar->setText(result.toString());
         if (!reconnect) {
             const QString username = ui->account->text().trimmed();
             QJsonObject saved{{"url", ui->host->text()}, {"group", ui->group->currentData().toString()}};
@@ -712,12 +810,11 @@ void AnyLink::connectVPN(bool reconnect)
             configManager->config["gateway"] = saved;
             saveConfig();
         }
-        ui->statusBar->setText(result.toString());
         emit vpnConnected();
     });
 }
 
-void AnyLink::disconnectVPN()
+void MistBridge::disconnectVPN()
 {
     if(rpc->isConnected()) {
         setBusy(true);
@@ -727,7 +824,7 @@ void AnyLink::disconnectVPN()
     }
 }
 
-void AnyLink::getVPNStatus()
+void MistBridge::getVPNStatus()
 {
     rpc->callAsync("status", STATUS, [this](const QJsonValue & result) {
         const QJsonObject &status = result.toObject();
@@ -753,7 +850,7 @@ void AnyLink::getVPNStatus()
     });
 }
 
-void AnyLink::on_buttonConnect_clicked()
+void MistBridge::on_buttonConnect_clicked()
 {
     if(rpc && rpc->isConnected()) {
         if(m_vpnConnected) {
@@ -764,7 +861,7 @@ void AnyLink::on_buttonConnect_clicked()
     }
 }
 
-void AnyLink::on_buttonViewLog_clicked()
+void MistBridge::on_buttonViewLog_clicked()
 {
     QString filePath = tempLocation + "/vpnagent.log";
     QFile loadFile(filePath);
@@ -797,12 +894,12 @@ void AnyLink::on_buttonViewLog_clicked()
     textBrowser.exec();
 }
 
-void AnyLink::on_buttonDetails_clicked()
+void MistBridge::on_buttonDetails_clicked()
 {
     detailDialog->exec();
 }
 
-void AnyLink::on_buttonSecurityTips_clicked()
+void MistBridge::on_buttonSecurityTips_clicked()
 {
     QString readme = "README.md";
     if (QLocale::system().name() == "zh_CN") {

@@ -9,6 +9,20 @@
 
 static MacDockIconHandler *s_instance = nullptr;
 
+void alignWindowButtons(WId windowId, int navigationHeight)
+{
+    NSWindow *window = [(NSView *)windowId window];
+    window.titleVisibility = NSWindowTitleHidden;
+    // 将导航中心转换到按钮父视图，保留系统的横向间距与点击行为。
+    NSPoint center = NSMakePoint(0, NSHeight(window.frame) - navigationHeight / 2.0);
+    for (auto type : {NSWindowCloseButton, NSWindowMiniaturizeButton, NSWindowZoomButton}) {
+        NSButton *button = [window standardWindowButton:type];
+        NSRect frame = button.frame;
+        frame.origin.y = [button.superview convertPoint:center fromView:nil].y - NSHeight(frame) / 2.0;
+        [button setFrameOrigin:frame.origin];
+    }
+}
+
 bool dockClickHandler(id self, SEL _cmd, ...) {
     Q_UNUSED(self)
     Q_UNUSED(_cmd)

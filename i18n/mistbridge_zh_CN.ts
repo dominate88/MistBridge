@@ -2,7 +2,7 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_CN">
 <context>
-    <name>AnyLink</name>
+    <name>MistBridge</name>
     <message><source>Check for updates</source><translation>检查更新</translation></message>
     <message><source>Update failed. The previous version was restored.</source><translation>更新失败，已恢复原版本。</translation></message>
     <message><source>Connected</source><translation>已连接</translation></message>
@@ -10,12 +10,12 @@
     <message><source>Upload</source><translation>上行</translation></message>
     <message><source>Download</source><translation>下行</translation></message>
     <message>
-        <location filename="../src/anylink.cpp" line="+29"/>
+        <location filename="../src/mistbridge.cpp" line="+29"/>
         <source>MistBridge</source>
         <translation>MistBridge</translation>
     </message>
     <message>
-        <location filename="../src/anylink.ui" line="+58"/>
+        <location filename="../src/mistbridge.ui" line="+58"/>
         <source>Gateway</source>
         <translation>网关</translation>
     </message>
@@ -41,7 +41,7 @@
     </message>
     <message>
         <location line="+65"/>
-        <location filename="../src/anylink.cpp" line="+210"/>
+        <location filename="../src/mistbridge.cpp" line="+210"/>
         <source>Connect</source>
         <translation>连接</translation>
     </message>
@@ -150,15 +150,15 @@
         <source>Use local language for the UI</source>
         <translation>界面使用本地语言</translation>
     </message>
-    <!-- <message>
+    <message>
         <location line="+23"/>
         <source>About</source>
-        <translation>帮助</translation>
-    </message> -->
+        <translation>关于</translation>
+    </message>
     <message>
         <location line="+126"/>
-        <source>&lt;a href=&quot;https://github.com/dominate88/MistBridge/issues&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;Getting Help&lt;/span&gt;&lt;/a&gt;</source>
-        <translation>&lt;a href=&quot;https://github.com/dominate88/MistBridge/issues&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;获取帮助&lt;/span&gt;&lt;/a&gt;</translation>
+        <source>Getting Help</source>
+        <translation>获取帮助</translation>
     </message>
     <message>
         <location line="+41"/>
@@ -166,7 +166,7 @@
         <translation>&lt;a href=&quot;https://github.com/dominate88/MistBridge/releases&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#0000ff;&quot;&gt;检查更新&lt;/span&gt;&lt;/a&gt;</translation>
     </message>
     <message>
-        <location filename="../src/anylink.cpp" line="+200"/>
+        <location filename="../src/mistbridge.cpp" line="+200"/>
         <source>Couldn&apos;t open log file</source>
         <translation>未能打开日志文件</translation>
     </message>
@@ -858,7 +858,7 @@
     <message>
         <location filename="../src/main.cpp" line="+16"/>
         <source>The current version of the software has expired, please install the latest version!</source>
-        <translation>软件当前版本已过期，请 &lt;a href=&quot;https://github.com/tlslink/anylink-client&quot;&gt;下载&lt;/a&gt; 和使用最新版本！</translation>
+        <translation>软件当前版本已过期，请 &lt;a href=&quot;https://github.com/dominate88/MistBridge&quot;&gt;下载&lt;/a&gt; 和使用最新版本！</translation>
     </message>
 </context>
 <context>

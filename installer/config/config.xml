@@ -5,7 +5,7 @@
     <Title>MistBridge</Title>
     <Publisher>dominate88</Publisher>
     <ProductUrl>https://github.com/dominate88/MistBridge</ProductUrl>
-    <InstallerApplicationIcon>anylink</InstallerApplicationIcon>
+    <InstallerApplicationIcon>mistbridge</InstallerApplicationIcon>
     <StartMenuDir>MistBridge</StartMenuDir>
     <TargetDir>@ApplicationsDir@/</TargetDir>
     <RemoveTargetDir>true</RemoveTargetDir>

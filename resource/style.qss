@@ -1,4 +1,4 @@
-QWidget#AnyLink, QTabWidget#tabWidget::pane { background: #0d1227; border: none; }
+QWidget#MistBridge, QTabWidget#tabWidget::pane { background: #0d1227; border: none; }
 QTabWidget#tabWidget::tab-bar { alignment: center; }
 QTabBar::tab { color: #96a9bf; padding: 15px 25px 13px; font-size: 14px; border-bottom: 2px solid transparent; }
 QTabBar::tab:hover { color: white; }
@@ -36,6 +36,17 @@ QListView#groupOptions {
 QListView#groupOptions::item { height: 34px; padding: 0 8px; border-radius: 5px; }
 QListView#groupOptions::item:hover { background: #24375c; }
 QListView#groupOptions::item:selected { background: #304e92; color: white; }
+
+/* 关于页的三个辅助入口使用相同的视觉层级。 */
+#tabAbout QLabel#aboutName { color: #f4f9ff; font-size: 26px; font-weight: bold; }
+#tabAbout QLabel#aboutVersion { color: #a6bddc; font-size: 15px; }
+#tabAbout QLabel#aboutCopyright { color: #96a9bf; font-size: 13px; }
+#aboutActions QPushButton {
+    margin: 0; min-width: 142px; min-height: 40px; color: #dceaff;
+    background: #192947; border: 1px solid #334d76; border-radius: 9px;
+}
+#aboutActions QPushButton:hover, #aboutActions QPushButton:focus { background: #243d66; border-color: #69bcff; }
+#aboutActions QPushButton:pressed { background: #14213c; }
 
 /* 半透明遮罩保留网关上下文，验证操作集中在弹窗内。 */
 QFrame#otpShade { background: rgba(3, 7, 22, 175); }

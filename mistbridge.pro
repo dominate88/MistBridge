@@ -1,7 +1,7 @@
 QT       += core gui network websockets widgets
 
 CONFIG += c++14
-TRANSLATIONS = i18n/anylink_zh_CN.ts
+TRANSLATIONS = i18n/mistbridge_zh_CN.ts
 
 win32|macx|linux:!android {
     include(3rdparty/SingleApplication/singleapplication.pri)
@@ -14,7 +14,13 @@ win32|macx|linux:!android {
         SOURCES -= $$original
         SOURCES += $$patched
     }
-    include(3rdparty/qtkeychain/qtkeychain.pri)
+    # macOS 的记住密码功能完全使用本地文件，不链接钥匙串后端。
+    macx {
+        SOURCES += src/localcredentials.cpp
+    } else {
+        include(3rdparty/qtkeychain/qtkeychain.pri)
+        SOURCES += src/keychainclass.cpp
+    }
     # used by SingleApplication
     DEFINES += QAPPLICATION_CLASS=QApplication
 }
@@ -65,36 +71,36 @@ macx {
     equals(QT_VERSION, 6.10.3): QMAKE_CXXFLAGS += -Xarch_arm64 -includearm_acle.h
 
     # https://doc.qt.io/qt-6/qmake-variable-reference.html#qmake-info-plist The value of QMAKE_BUNDLE should not be set directly by the project.
-    QMAKE_TARGET_BUNDLE_PREFIX = pro.anylink
+    QMAKE_TARGET_BUNDLE_PREFIX = pro.mistbridge
 
     HEADERS += src/macdockiconhandler.h
     SOURCES += src/macdockiconhandler.mm
 
     # QMAKE_APPLE_DEVICE_ARCHS = x86_64
-    ICON = resource/mac/anylink.icns
+    ICON = resource/mac/mistbridge.icns
     QMAKE_INFO_PLIST = resource/mac/Info.plist
     DESTDIR = $$PWD/out/bin
 
-    copyIcon(resource/mac/anylink.icns)
+    copyIcon(resource/mac/mistbridge.icns)
 }
 
 win32 {
     # https://doc.qt.io/qt-6/qmake-variable-reference.html#version
     #RC_FILE = resource.rc
-    RC_ICONS = resource\windows\anylink.ico
+    RC_ICONS = resource\windows\mistbridge.ico
     QMAKE_TARGET_PRODUCT = "MistBridge"
     QMAKE_TARGET_COMPANY = "https://tlslink.com"
     QMAKE_TARGET_DESCRIPTION = "MistBridge"
     QMAKE_TARGET_COPYRIGHT = "Copyright 2022-2023 https://tlslink.com. All rights reserved."
 
     DESTDIR = $$PWD/out/bin
-    copyIcon(assets/anylink64.png resource/windows/anylink.ico)
+    copyIcon(assets/mistbridge64.png resource/windows/mistbridge.ico)
 }
 
 linux:!android {
-    DESTDIR = $$PWD/out/opt/anylink/bin
-    copyToDestDir(assets/anylink.png resource/linux/anylink.desktop)
-    copyIcon(assets/anylink64.png)
+    DESTDIR = $$PWD/out/opt/mistbridge/bin
+    copyToDestDir(assets/mistbridge.png resource/linux/mistbridge.desktop)
+    copyIcon(assets/mistbridge64.png)
 }
 
 # You can make your code fail to compile if it uses deprecated APIs.
@@ -103,12 +109,11 @@ DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs depr
 
 SOURCES += \
     src/updater.cpp \
-    src/anylink.cpp \
+    src/mistbridge.cpp \
     src/common.cpp \
     src/configmanager.cpp \
     src/detaildialog.cpp \
     src/jsonrpcwebsocketclient.cpp \
-    src/keychainclass.cpp \
     src/splittunnel.cpp \
     src/gatewayart.cpp \
     src/speedcard.cpp \
@@ -117,7 +122,7 @@ SOURCES += \
 
 HEADERS += \
     src/updater.h \
-    src/anylink.h \
+    src/mistbridge.h \
     src/common.h \
     src/configmanager.h \
     src/detaildialog.h \
@@ -129,9 +134,16 @@ HEADERS += \
     src/textbrowser.h
 
 FORMS += \
-    src/anylink.ui \
+    src/mistbridge.ui \
     src/detaildialog.ui \
     src/textbrowser.ui
+
+# 菜单栏和其他平台托盘各自只打包对应的图标。
+macx {
+    RESOURCES += menu-mac.qrc
+} else {
+    RESOURCES += tray.qrc
+}
 
 RESOURCES += \
     i18n.qrc \

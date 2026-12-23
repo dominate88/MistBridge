@@ -5,10 +5,7 @@
         <file>assets/split-off.svg</file>
         <file>assets/split-on.svg</file>
         <file>assets/otp.svg</file>
-        <file>assets/connected.png</file>
-        <file>assets/connecting.png</file>
-        <file>assets/notconnected.png</file>
-        <file>assets/anylink64.png</file>
-        <file>assets/anylink.png</file>
+        <file>assets/mistbridge64.png</file>
+        <file>assets/mistbridge.png</file>
     </qresource>
 </RCC>

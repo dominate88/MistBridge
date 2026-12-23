@@ -13,11 +13,11 @@ ROOT = Path(__file__).resolve().parent
 
 def main():
     system = platform.system()
-    # 产物名称与 anylink.pro 和发布流程保持一致。
+    # 产物名称与 mistbridge.pro 和发布流程保持一致。
     outputs = {
         "Darwin": "out/bin/MistBridge.app/Contents/MacOS/MistBridge",
         "Windows": "out/bin/MistBridge.exe",
-        "Linux": "out/opt/anylink/bin/MistBridge",
+        "Linux": "out/opt/mistbridge/bin/MistBridge",
     }
     if system not in outputs:
         sys.exit(f"不支持的平台：{system}")
@@ -49,7 +49,7 @@ def main():
     # 分平台存放中间文件，避免在源码目录生成 Makefile。
     build = ROOT / "build" / system.lower()
     build.mkdir(parents=True, exist_ok=True)
-    subprocess.run([qmake, str(ROOT / "anylink.pro"), "CONFIG-=debug_and_release",
+    subprocess.run([qmake, str(ROOT / "mistbridge.pro"), "CONFIG-=debug_and_release",
                     "CONFIG+=release"], cwd=build, check=True)
     subprocess.run(make, cwd=build, check=True)
     binary = ROOT / outputs[system]

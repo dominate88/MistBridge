@@ -114,8 +114,8 @@ jobs:
       - name: Collect Linux binaries
         if: runner.os == 'Linux'
         run: |
-          cp vpnagent-local out/opt/anylink/bin/vpnagent
-          tar -cf MistBridge-linux-x64.tar -C out opt/anylink
+          cp vpnagent-local out/opt/mistbridge/bin/vpnagent
+          tar -cf MistBridge-linux-x64.tar -C out opt/mistbridge
 
       # 直接上传未压缩的 tar，避免再套 ZIP 或重复上传 Windows 目录。
       - uses: actions/upload-artifact@v7

@@ -11,7 +11,7 @@
 	<key>CFBundleIconFile</key>
 	<string>@ICON@</string>
 	<key>CFBundleIdentifier</key>
-	<string>pro.anylink.AnyLink</string>
+	<string>pro.mistbridge.MistBridge</string>
 	<key>CFBundleName</key>
 	<string>MistBridge</string>
 	<key>CFBundleDisplayName</key>

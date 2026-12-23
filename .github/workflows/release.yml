@@ -197,12 +197,12 @@ jobs:
           # probonopd
           wget -c -nv "https://github.com/probonopd/linuxdeployqt/releases/download/continuous/linuxdeployqt-continuous-x86_64.AppImage"
           chmod a+x linuxdeployqt-continuous-x86_64.AppImage
-          ./linuxdeployqt-continuous-x86_64.AppImage out/opt/anylink/bin/MistBridge -extra-plugins=platformthemes/libqgtk3.so -no-copy-copyright-files -no-translations -unsupported-allow-new-glibc
+          ./linuxdeployqt-continuous-x86_64.AppImage out/opt/mistbridge/bin/MistBridge -extra-plugins=platformthemes/libqgtk3.so -no-copy-copyright-files -no-translations -unsupported-allow-new-glibc
           wget -c -nv https://github.com/tlslink/sslcon/releases/download/latest/sslcon-linux-amd64.tar.gz
           tar -zxvf sslcon-*.tar.gz
-          cp vpnagent-local out/opt/anylink/bin/vpnagent
-          cp sslcon out/opt/anylink/bin
-          7z a installer/packages/root/data/anylink.7z ./out/opt/anylink/*
+          cp vpnagent-local out/opt/mistbridge/bin/vpnagent
+          cp sslcon out/opt/mistbridge/bin
+          7z a installer/packages/root/data/mistbridge.7z ./out/opt/mistbridge/*
           cd installer
           rm -fr packages/maintenance
           ./bin/binarycreator --hybrid -c config/config.xml -p packages ${{ matrix.installer-name }}
@@ -212,12 +212,12 @@ jobs:
           # probonopd
           wget -c -nv "https://github.com/probonopd/linuxdeployqt/releases/download/continuous/linuxdeployqt-continuous-aarch64.AppImage"
           chmod a+x linuxdeployqt-continuous-aarch64.AppImage
-          ./linuxdeployqt-continuous-aarch64.AppImage out/opt/anylink/bin/MistBridge -extra-plugins=platformthemes/libqgtk3.so -no-copy-copyright-files -no-translations -unsupported-allow-new-glibc
+          ./linuxdeployqt-continuous-aarch64.AppImage out/opt/mistbridge/bin/MistBridge -extra-plugins=platformthemes/libqgtk3.so -no-copy-copyright-files -no-translations -unsupported-allow-new-glibc
           wget -c -nv https://github.com/tlslink/sslcon/releases/download/latest/sslcon-linux-arm64.tar.gz
           tar -zxvf sslcon-*.tar.gz
-          cp vpnagent-local out/opt/anylink/bin/vpnagent
-          cp sslcon out/opt/anylink/bin
-          7z a installer/packages/root/data/anylink.7z ./out/opt/anylink/*
+          cp vpnagent-local out/opt/mistbridge/bin/vpnagent
+          cp sslcon out/opt/mistbridge/bin
+          7z a installer/packages/root/data/mistbridge.7z ./out/opt/mistbridge/*
           cd installer
           rm -fr packages/maintenance
           ./bin/binarycreator --hybrid -c config/config.xml -p packages ${{ matrix.installer-name }}
@@ -229,7 +229,7 @@ jobs:
           7z x -y sslcon-*.7z
           cp vpnagent-local out/bin/vpnagent.exe
           cp sslcon.exe wintun.dll out/bin
-          7z a installer/packages/root/data/anylink.7z ./out/bin/*
+          7z a installer/packages/root/data/mistbridge.7z ./out/bin/*
           cd installer
           rm -fr packages/maintenance
           ./bin/binarycreator.exe --hybrid -c config/config.xml -p packages ${{ matrix.installer-name }}
@@ -252,7 +252,7 @@ jobs:
           codesign --deep --force --sign "$IDENTITY" MistBridge.app
           mkdir -p ../../installer/packages/root/data
           mkdir -p ../../installer/packages/maintenance/data
-          ../../installer/bin/archivegen ../../installer/packages/root/data/anylink.7z ./MistBridge.app
+          ../../installer/bin/archivegen ../../installer/packages/root/data/mistbridge.7z ./MistBridge.app
           cd ../../installer
           ./bin/binarycreator --hybrid -c config/config.xml -p packages --mt
           lipo uninstall.app/Contents/MacOS/uninstall -remove x86_64 -output uninstall.app/Contents/MacOS/uninstall

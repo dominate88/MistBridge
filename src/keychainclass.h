@@ -3,10 +3,6 @@
 
 #include <QObject>
 
-#include <keychain.h>
-
-using namespace QKeychain;
-
 class KeyChainClass: public QObject
 {
     Q_OBJECT

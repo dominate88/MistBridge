@@ -14,13 +14,13 @@
 | Build MistBridge | `MistBridge-{macos-arm64,windows-x64,linux-x64}.tar.gz` |
 | Release | `MistBridge-ifw-{macos-arm64,windows,linux,linux-latest,linux-arm64}.tar.gz` |
 
-旧版 Windows 和 Linux 便携客户端会检查更新包中的旧程序名。首次切换到 MistBridge.exe 或 MistBridge 时，请手动解压新版到新目录并从新程序启动，原有配置仍可使用。
+旧版 Windows 和 Linux 便携客户端会检查更新包中的程序名和目录。首次切换程序名或 Linux 的 `opt/mistbridge` 目录时，请手动解压新版到新目录并从新程序启动。
 
 ## 更新行为
 
 仅提示比当前版本高且匹配当前构建的正式版。下载通过 HTTPS，按 GitHub Release 附件的大小和 SHA-256 摘要校验，不做独立发布者签名验证。仓库发布权限也就是分发更新的权限。下载阶段可以取消，确认安装会退出客户端并断开 VPN。
 
-便携版由独立脚本替换应用文件并重启，配置目录保持不变。正在使用的独立 vpnagent 服务可能需要手动重启。Windows 需要系统 tar.exe 和 Windows PowerShell，Linux 和 macOS 需要 /usr/bin/tar。安装版交给 Qt MaintenanceTool 从已下载的本地仓库更新，按向导确认权限，完成后重启。服务安装和移除沿用原组件脚本。
+便携版由独立脚本替换应用文件并重启，首次启动时，若 MistBridge 配置目录不存在，会将含有 `config.json` 的旧配置目录改名并保留本地密码文件。Windows 和 Linux 的系统凭据服务名已更换，需重新输入一次密码。正在使用的独立 vpnagent 服务可能需要手动重启。Windows 需要系统 tar.exe 和 Windows PowerShell，Linux 和 macOS 需要 /usr/bin/tar。安装版交给 Qt MaintenanceTool 从已下载的本地仓库更新，按向导确认权限，完成后重启。服务安装和移除沿用原组件脚本。
 
 ## 发布前验证
 
