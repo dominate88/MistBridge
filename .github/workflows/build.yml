@@ -97,6 +97,9 @@ jobs:
         run: |
           cp vpnagent-local out/bin/MistBridge.app/Contents/MacOS/vpnagent
           macdeployqt out/bin/MistBridge.app -always-overwrite
+          # 部署 Qt 会改写动态库路径，归档前重新签名并校验整个应用包。
+          codesign --deep --force --sign - out/bin/MistBridge.app
+          codesign --verify --deep --strict out/bin/MistBridge.app
           tar -cf MistBridge-macos-arm64.tar -C out/bin MistBridge.app
 
       - name: Collect Windows binaries
