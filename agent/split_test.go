@@ -1,6 +1,7 @@
 package session
 
 import (
+	"net"
 	"net/http"
 	"testing"
 
@@ -21,13 +22,18 @@ func TestGatewayRoutes(t *testing.T) {
 			utils.IpMaskToCIDR(s.SplitExclude[0]) != "192.168.0.0/16" || s.UseTunnelDNS() {
 			t.Fatal("unexpected static split policy")
 		}
-		s.DynamicSplitTunneling = true
+		s.DynamicSplitExcludeDomains = []string{"openai.com", "chatgpt.com"}
+		if err := s.NormalizeRoutes(); err != nil || s.UseTunnelDNS() ||
+			s.NeedsExcludeRoute(net.ParseIP("203.0.113.10")) || !s.NeedsExcludeRoute(net.ParseIP("192.0.2.1")) {
+			t.Fatal("excluded public domains must retain the existing resolver and route")
+		}
+		s.DynamicSplitIncludeDomains = []string{"example.com"}
 		if !s.UseTunnelDNS() || !MatchDomain([]string{"example.com"}, "a.Example.com.") || MatchDomain([]string{"example.com"}, "notexample.com") {
 			t.Fatal("dynamic DNS policy lost")
 		}
 		s.SplitInclude = nil
-		s.DynamicSplitTunneling = false
-		if !s.UseTunnelDNS() {
+		s.DynamicSplitIncludeDomains = nil
+		if !s.UseTunnelDNS() || !s.NeedsExcludeRoute(net.ParseIP("203.0.113.10")) {
 			t.Fatal("full tunnel DNS lost")
 		}
 	}

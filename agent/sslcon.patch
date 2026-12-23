@@ -28,10 +28,10 @@ index 3605bc3..beec4a7 100644
  
  	DynamicSplitTunneling       bool
 diff --git a/utils/vpnc/vpnc_darwin.go b/utils/vpnc/vpnc_darwin.go
-index fe0cf0a..c837751 100644
+index fe0cf0a..c23e8fb 100644
 --- a/utils/vpnc/vpnc_darwin.go
 +++ b/utils/vpnc/vpnc_darwin.go
-@@ -24,69 +24,68 @@ func ConfigInterface(cSess *session.ConnSession) error {
+@@ -24,69 +24,56 @@ func ConfigInterface(cSess *session.ConnSession) error {
  
  func SetRoutes(cSess *session.ConnSession) error {
 -	cmdStr1 := fmt.Sprintf("route add -host %s %s", cSess.ServerAddress, base.LocalInterface.Gateway)
@@ -46,19 +46,6 @@ index fe0cf0a..c837751 100644
 +		}
 +		cSess.RouteCleanup = append(cSess.RouteCleanup, "route delete "+args)
 +		return nil
-+	}
-+	// 认证连接可能经由另一个 VPN。只有新路由会覆盖服务器时才需要防止回环。
-+	server := net.ParseIP(cSess.ServerAddress)
-+	protectServer := len(cSess.SplitInclude) == 0
-+	for _, rule := range cSess.SplitInclude {
-+		_, network, err := net.ParseCIDR(utils.IpMaskToCIDR(rule))
-+		if err != nil {
-+			return err
-+		}
-+		if network.Contains(server) {
-+			protectServer = true
-+			break
-+		}
  	}
 -	// 默认路由通过 DNS 设置
 -	if len(cSess.SplitInclude) != 0 {
@@ -69,7 +56,8 @@ index fe0cf0a..c837751 100644
 -			if err != nil {
 -				return routingError(dst, err)
 -			}
-+	if protectServer {
++	// 认证连接可能经由另一个 VPN。只有新路由会覆盖服务器时才需要防止回环。
++	if cSess.NeedsExcludeRoute(net.ParseIP(cSess.ServerAddress)) {
 +		if err := add("-host", cSess.ServerAddress, base.LocalInterface.Gateway); err != nil {
 +			return err
  		}
@@ -150,7 +138,7 @@ index fe0cf0a..c837751 100644
 +	if cSess.DNSConfigured {
  		restoreDNS(cSess)
  	}
-@@ -165,31 +164,51 @@ func execCmd(cmdStrs []string) error {
+@@ -165,31 +152,50 @@ func execCmd(cmdStrs []string) error {
  func setDNS(cSess *session.ConnSession) error {
  
 -	if len(cSess.DynamicSplitIncludeDomains) > 0 {
@@ -190,8 +178,7 @@ index fe0cf0a..c837751 100644
 +	match := `""`
 +	ipv4 := ""
 +	if len(cSess.SplitInclude) > 0 {
-+		domains := append([]string{}, cSess.DynamicSplitIncludeDomains...)
-+		match = strings.Join(append(domains, cSess.DynamicSplitExcludeDomains...), " ")
++		match = strings.Join(cSess.DynamicSplitIncludeDomains, " ")
 +	} else {
 +		ipv4 = fmt.Sprintf(`
  		d.init
@@ -219,7 +206,7 @@ index fe0cf0a..c837751 100644
 +func runScutil(command string) error {
  	cmd := exec.Command("scutil")
  	cmd.Stdin = strings.NewReader(command)
-@@ -204,18 +223,10 @@ func setDNS(cSess *session.ConnSession) error {
+@@ -204,18 +210,10 @@ func setDNS(cSess *session.ConnSession) error {
  
  func restoreDNS(cSess *session.ConnSession) {
 -	command := fmt.Sprintf(`
@@ -245,7 +232,7 @@ index fe0cf0a..c837751 100644
 +	_ = runScutil(command + "close\n")
  }
 diff --git a/vpn/tun.go b/vpn/tun.go
-index 7ab5495..a0292cb 100644
+index 7ab5495..d5ac5d7 100644
 --- a/vpn/tun.go
 +++ b/vpn/tun.go
 @@ -44,4 +44,11 @@ func setupTun(cSess *session.ConnSession) error {
@@ -268,7 +255,7 @@ index 7ab5495..a0292cb 100644
 +				dynamicSplitRoutes(pl.Data, cSess)
  			}
  		}
-@@ -166,39 +174,28 @@ func dynamicSplitRoutes(data []byte, cSess *session.ConnSession) {
+@@ -166,39 +174,32 @@ func dynamicSplitRoutes(data []byte, cSess *session.ConnSession) {
  		dns, _ := dnsLayer.(*layers.DNS)
  
 +		if len(dns.Questions) == 0 {
@@ -309,6 +296,10 @@ index 7ab5495..a0292cb 100644
 +			}
 +			ip := answer.IP.String()
 +			if ip == cSess.ServerAddress || utils.InArray(cSess.DNS, ip) {
++				continue
++			}
++			// 不给未被包含的公网地址写入物理网关，否则会绕开原有 VPN。
++			if resolved == &cSess.DynamicSplitExcludeResolved && !cSess.NeedsExcludeRoute(answer.IP) {
 +				continue
  			}
 -		} else if utils.InArrayGeneric(cSess.DynamicSplitExcludeDomains, query) {

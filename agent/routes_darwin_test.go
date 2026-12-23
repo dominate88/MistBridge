@@ -35,7 +35,9 @@ func TestStaticSplitRoutes(t *testing.T) {
 		{"192.0.2.1", false, true},
 	} {
 		s := &session.ConnSession{TunName: "utun7", ServerAddress: tc.server, VPNAddress: "10.1.1.2",
-			SplitInclude: []string{"192.0.0.0/8"}, DNS: []string{"10.1.1.53"}}
+			SplitInclude: []string{"192.0.0.0/8"}, DNS: []string{"10.1.1.53"},
+			// 排除域名仍由原有 VPN 解析，不应多安装 DNS 路由或运行 scutil。
+			DynamicSplitExcludeDomains: []string{"openai.com", "chatgpt.com"}}
 		t.Setenv("LOG", t.TempDir()+"/commands")
 		t.Setenv("FAIL_DST", "192.168.0.0/16")
 		if tc.fail {
@@ -65,7 +67,8 @@ func TestStaticSplitRoutes(t *testing.T) {
 // 两个隧道并存时，只有网关指定的域名应使用 AnyLink 的解析器。
 func TestScopedDNS(t *testing.T) {
 	s := &session.ConnSession{TunName: "utun8", VPNAddress: "10.1.1.2", DNS: []string{"10.1.1.53"},
-		SplitInclude: []string{"192.0.0.0/8"}, DynamicSplitIncludeDomains: []string{"*.Corp.Example", "", ".internal.example.", " "}}
+		SplitInclude: []string{"192.0.0.0/8"}, DynamicSplitIncludeDomains: []string{"*.Corp.Example", "", ".internal.example.", " "},
+		DynamicSplitExcludeDomains: []string{"example.org"}}
 	if err := s.NormalizeRoutes(); err != nil {
 		t.Fatal(err)
 	}

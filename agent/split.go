@@ -6,6 +6,8 @@ import (
 	"net/netip"
 	"regexp"
 	"strings"
+
+	"sslcon/utils"
 )
 
 // 网关既可能下发 CIDR，也可能下发点分掩码。无效掩码不能被当成 /0。
@@ -47,9 +49,23 @@ func cleanDomains(domains []string) []string {
 	return result
 }
 
-// 静态包含模式保留本机 DNS，避免未命中的域名也依赖隧道解析。
+// 分流时仅包含域名需要隧道 DNS，排除域名沿用原有解析器和出口。
 func (s *ConnSession) UseTunnelDNS() bool {
-	return len(s.DNS) > 0 && (len(s.SplitInclude) == 0 || s.DynamicSplitTunneling)
+	return len(s.DNS) > 0 && (len(s.SplitInclude) == 0 || len(s.DynamicSplitIncludeDomains) > 0)
+}
+
+// 只有原本会进入 AnyLink 的地址才需要额外的排除路由。
+func (s *ConnSession) NeedsExcludeRoute(ip net.IP) bool {
+	if len(s.SplitInclude) == 0 {
+		return true
+	}
+	for _, rule := range s.SplitInclude {
+		_, network, err := net.ParseCIDR(utils.IpMaskToCIDR(rule))
+		if err == nil && network.Contains(ip) {
+			return true
+		}
+	}
+	return false
 }
 
 // 按完整 DNS 标签匹配，避免 example.com 误命中 notexample.com。
