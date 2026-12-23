@@ -52,6 +52,9 @@ IFW_TARGET = $$(MIST_IFW_TARGET)
 !isEmpty(IFW_TARGET): DEFINES += MIST_IFW_TARGET=\\\"$$(MIST_IFW_TARGET)\\\"
 
 macx {
+    # Qt 6.10.3 的 qyieldcpu.h 在 Apple Silicon 上调用 __yield 前缺少 ARM 声明。
+    equals(QT_VERSION, 6.10.3): QMAKE_CXXFLAGS += -Xarch_arm64 -includearm_acle.h
+
     # https://doc.qt.io/qt-6/qmake-variable-reference.html#qmake-info-plist The value of QMAKE_BUNDLE should not be set directly by the project.
     QMAKE_TARGET_BUNDLE_PREFIX = pro.anylink
 
