@@ -50,11 +50,11 @@ QListView#groupOptions::item:selected { background: #304e92; color: white; }
 
 /* 半透明遮罩保留网关上下文，验证操作集中在弹窗内。 */
 QFrame#otpShade { background: rgba(3, 7, 22, 175); }
-QFrame#otpCard {
+QFrame#otpCard, QFrame#updateCard {
     background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #19284a,stop:1 #101930);
     border: 1px solid #38527e; border-radius: 20px; min-width: 370px;
 }
-#otpCard QLabel { color: #b7c9e7; font-size: 14px; }
+#otpCard QLabel, #updateCard QLabel { color: #b7c9e7; font-size: 14px; }
 #otpCard QLabel#otpTitle { color: #f5f8ff; font-size: 22px; font-weight: bold; }
 #otpCard QLineEdit {
     background: #0b142b; color: white; border: 1px solid #405888; border-radius: 10px;
@@ -69,6 +69,23 @@ QFrame#otpCard {
 #otpCard QPushButton#otpConfirm { color: white; background: qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #536aff,stop:1 #196cf1); }
 #otpCard QPushButton#otpConfirm:hover { background: #557bff; }
 #otpCard QPushButton#otpConfirm:disabled { background: #263961; color: #8ba3cb; }
+
+/* 更新进度沿用连接页的青色下载速率和蓝色强调色。 */
+QFrame#updateCard { min-width: 412px; }
+#updateCard QLabel#updateTitle { color: #f5f8ff; font-size: 18px; font-weight: bold; }
+#updateCard QLabel#updatePercent { color: #7cdaff; font-size: 22px; font-weight: bold; }
+#updateCard QLabel#updateRate { color: #50e8eb; font-weight: bold; }
+#updateCard QProgressBar { background: #0b142b; border: none; border-radius: 4px; }
+#updateCard QProgressBar::chunk {
+    background: qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #536aff,stop:1 #50e8eb);
+    border-radius: 4px;
+}
+#updateCard QPushButton {
+    color: #dceaff; background: #192947; border: 1px solid #334d76; border-radius: 9px;
+    min-width: 92px; min-height: 34px; font-size: 14px; margin-top: 6px;
+}
+#updateCard QPushButton:hover, #updateCard QPushButton:focus { background: #243d66; border-color: #69bcff; }
+#updateCard QPushButton:pressed { background: #14213c; }
 
 #tabSplit QLabel, #tabSplit QCheckBox { color: #dce9ff; font-size: 14px; }
 #tabSplit QLabel#splitTitle { color: #f4f8ff; font-weight: bold; font-size: 22px; }

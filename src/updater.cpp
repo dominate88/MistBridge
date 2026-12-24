@@ -4,14 +4,21 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
+#include <QLocale>
+#include <QTimer>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMessageBox>
 #include <QNetworkReply>
 #include <QProcess>
-#include <QProgressDialog>
+#include <QDialog>
+#include <QGridLayout>
+#include <QLabel>
+#include <QProgressBar>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QVersionNumber>
@@ -64,6 +71,58 @@ QNetworkRequest request(const QUrl &url)
     return req;
 }
 }
+
+// 复用网关弹窗的卡片样式，下载数字独立对齐，避免速率变化时标题移动。
+struct Updater::ProgressDialog : QDialog {
+    QLabel *title = new QLabel;
+    QLabel *percent = new QLabel;
+    QLabel *amount = new QLabel;
+    QLabel *rate = new QLabel;
+    QProgressBar *bar = new QProgressBar;
+    QPushButton *cancel = new QPushButton(Updater::tr("Cancel"));
+    bool canceled = false;
+
+    explicit ProgressDialog(QWidget *parent) : QDialog(parent, Qt::Dialog | Qt::FramelessWindowHint)
+    {
+        setAttribute(Qt::WA_TranslucentBackground);
+        setWindowTitle(Updater::tr("Software update"));
+        setWindowModality(Qt::ApplicationModal);
+        auto *outer = new QVBoxLayout(this);
+        outer->setContentsMargins(0, 0, 0, 0);
+        outer->setSizeConstraint(QLayout::SetFixedSize);
+        auto *card = new QFrame;
+        card->setObjectName("updateCard");
+        outer->addWidget(card);
+        auto *grid = new QGridLayout(card);
+        grid->setContentsMargins(26, 24, 26, 22);
+        grid->setSpacing(12);
+        auto *logo = new QLabel;
+        logo->setPixmap(QIcon(":/assets/mistbridge64.png").pixmap(QSize(36, 36)));
+        title->setObjectName("updateTitle");
+        percent->setObjectName("updatePercent");
+        rate->setObjectName("updateRate");
+        bar->setTextVisible(false);
+        bar->setFixedHeight(8);
+        grid->addWidget(logo, 0, 0);
+        grid->addWidget(title, 0, 1);
+        grid->addWidget(percent, 0, 2, Qt::AlignRight);
+        grid->addWidget(bar, 1, 0, 1, 3);
+        grid->addWidget(amount, 2, 0, 1, 2);
+        grid->addWidget(rate, 2, 2, Qt::AlignRight);
+        grid->addWidget(cancel, 3, 0, 1, 3, Qt::AlignRight);
+        grid->setColumnStretch(1, 1);
+        connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
+    }
+
+    void reject() override
+    {
+        // 解压阶段已无法取消，同步禁用 Esc 和系统关闭操作。
+        if (cancel->isEnabled()) {
+            canceled = true;
+            QDialog::reject();
+        }
+    }
+};
 
 Updater::Updater(QWidget *parent) : QObject(parent), window(parent) {}
 
@@ -135,6 +194,16 @@ void Updater::check(bool manual)
     });
 }
 
+// 中断后保留已写入的字节及对应的摘要，重试仍使用同一份发布信息。
+struct Updater::Download {
+    QFile file;
+    QCryptographicHash hash{QCryptographicHash::Sha256};
+    QUrl url;
+    QByteArray digest;
+    qint64 size;
+    bool invalidResponse = false;
+};
+
 void Updater::download(const QJsonObject &asset)
 {
     // 便携版在同一文件系统暂存，支持原子重命名和失败回退。
@@ -159,64 +228,154 @@ void Updater::download(const QJsonObject &asset)
         return finish(tr("Cannot write to the update directory."));
     }
     stage = std::make_unique<QTemporaryDir>(base + "/.mistbridge-XXXXXX");
-    auto file = std::make_shared<QFile>(stage->filePath("update.tar.gz"));
-    if (!stage->isValid() || !file->open(QIODevice::WriteOnly)) {
+    auto job = std::make_shared<Download>();
+    job->file.setFileName(stage->filePath("update.tar.gz"));
+    if (!stage->isValid() || !job->file.open(QIODevice::WriteOnly)) {
         return finish(tr("Cannot write to the update directory."));
     }
-    progress = new QProgressDialog(tr("Downloading update…"), tr("Cancel"), 0, 100, window);
-    progress->setWindowModality(Qt::ApplicationModal);
-    progress->setAutoClose(false);
-    progress->setAutoReset(false);
+    job->url = QUrl(asset["browser_download_url"].toString());
+    job->size = asset["size"].toInteger();
+    job->digest = asset["digest"].toString().mid(7).toLatin1();
+    progress = new ProgressDialog(window);
+    transfer(job, 0);
     progress->show();
-    auto *reply = network.get(request(QUrl(asset["browser_download_url"].toString())));
-    auto hash = std::make_shared<QCryptographicHash>(QCryptographicHash::Sha256);
-    const auto size = asset["size"].toInteger();
-    connect(progress, &QProgressDialog::canceled, reply, &QNetworkReply::abort);
-    connect(reply, &QNetworkReply::readyRead, this, [this, reply, file, hash, size]() {
+}
+
+void Updater::transfer(const std::shared_ptr<Download> &job, int attempt)
+{
+    const auto offset = job->file.pos();
+    auto req = request(job->url);
+    // 保持响应与发布包逐字节一致，便于按文件偏移量续传和校验。
+    req.setRawHeader("Accept-Encoding", "identity");
+    if (offset > 0) {
+        req.setRawHeader("Range", "bytes=" + QByteArray::number(offset) + "-");
+    }
+    auto *reply = network.get(req);
+    connect(progress, &QDialog::rejected, reply, &QNetworkReply::abort);
+
+    // 独立采样，避免每个数据块都触发模态对话框的事件循环，停顿时也能显示零速。
+    auto *timer = new QTimer(reply);
+    QElapsedTimer clock;
+    clock.start();
+    auto refresh = [this, job, attempt, clock, last = offset]() mutable {
+        const auto done = job->file.pos();
+        const auto speed = qMax<qint64>(0, done - last) * 1000 / qMax<qint64>(1, clock.restart());
+        last = done;
+        const QLocale locale;
+        const auto title = attempt ? tr("Retrying download (%1/2)…").arg(attempt) : tr("Downloading update…");
+        const int value = int(done * 100 / job->size);
+        progress->title->setText(title);
+        progress->percent->setText(QString::number(value) + "%");
+        progress->amount->setText(locale.formattedDataSize(done) + " / " + locale.formattedDataSize(job->size));
+        progress->rate->setText("↓  " + tr("%1/s").arg(locale.formattedDataSize(speed)));
+        progress->bar->setValue(value);
+    };
+
+    connect(reply, &QNetworkReply::readyRead, this, [reply, job, offset, first = true]() mutable {
         const auto bytes = reply->readAll();
-        if (file->pos() + bytes.size() > size || file->write(bytes) != bytes.size()) {
-            reply->abort();
-            return;
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (status != 200 && status != 206) {
+            return; // 重定向和错误页的正文不属于安装包。
         }
-        hash->addData(bytes);
-        progress->setValue(int(file->pos() * 100 / size));
+        if (first) {
+            first = false;
+            if (status == 206 && !reply->rawHeader("Content-Range").startsWith("bytes " + QByteArray::number(offset) + "-")) {
+                job->invalidResponse = true;
+                return reply->abort();
+            }
+            // 服务端忽略 Range 时从头覆盖，不能把整个包拼到旧数据后。
+            if (status == 200 && offset > 0) {
+                job->hash.reset();
+                if (!job->file.resize(0) || !job->file.seek(0)) {
+                    return reply->abort();
+                }
+            }
+        }
+        job->invalidResponse = bytes.size() > job->size - job->file.pos();
+        if (job->invalidResponse || job->file.write(bytes) != bytes.size()) {
+            return reply->abort();
+        }
+        job->hash.addData(bytes);
     });
-    connect(reply, &QNetworkReply::finished, this, [this, reply, file, hash, asset, size]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, job, attempt, timer]() {
+        timer->stop();
         reply->deleteLater();
-        const bool complete = file->flush() && file->pos() == size;
-        file->close();
-        if (progress->wasCanceled()) {
+        if (progress->canceled) {
+            job->file.close();
             return finish();
         }
-        if (reply->error() || !complete || hash->result().toHex() != asset["digest"].toString().mid(7).toLatin1()) {
-            return finish(tr("Download failed or the file did not pass the integrity check."));
+        const auto done = job->file.pos();
+        const auto error = reply->error();
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        // Qt 的传输超时也可能表现为请求被取消，用户取消已在上方处理。
+        const bool interrupted = (error == QNetworkReply::OperationCanceledError && !job->invalidResponse)
+            || error == QNetworkReply::RemoteHostClosedError
+            || error == QNetworkReply::TimeoutError || error == QNetworkReply::TemporaryNetworkFailureError
+            || (error == QNetworkReply::NoError && (status == 200 || status == 206) && done < job->size);
+        if (interrupted && done < job->size && attempt < 2 && job->file.error() == QFile::NoError) {
+            return transfer(job, attempt + 1);
         }
-        progress->setLabelText(tr("Preparing update…"));
-        progress->setCancelButton(nullptr);
-        progress->setRange(0, 0);
-        auto *tar = new QProcess(this);
-        tar->setWorkingDirectory(stage->path());
-        connect(tar, &QProcess::errorOccurred, this, [this, tar](QProcess::ProcessError e) {
-            if (e == QProcess::FailedToStart) {
-                tar->deleteLater();
-                finish(tr("Cannot extract the update."));
-            }
-        });
-        connect(tar, &QProcess::finished, this, [this, tar](int code, QProcess::ExitStatus status) {
-            tar->deleteLater();
-            if (code != 0 || status != QProcess::NormalExit) {
-                return finish(tr("Cannot extract the update."));
-            }
-            QFile::remove(stage->filePath("update.tar.gz"));
-            install();
-        });
-#ifdef Q_OS_WIN
-        const QString program = qEnvironmentVariable("SystemRoot") + "/System32/tar.exe";
-#else
-        const QString program = "/usr/bin/tar";
-#endif
-        tar->start(program, {"-xzf", "update.tar.gz"});
+        const bool written = job->file.error() == QFile::NoError && job->file.flush();
+        job->file.close();
+        if (!written) {
+            return finish(tr("Cannot write to the update directory."));
+        }
+        if (status >= 400) {
+            return finish(tr("Update download failed (HTTP %1).").arg(status));
+        }
+        if (job->invalidResponse) {
+            return finish(tr("Invalid download range or oversized update package."));
+        }
+        if (error == QNetworkReply::OperationCanceledError || error == QNetworkReply::TimeoutError) {
+            return finish(tr("Update download timed out."));
+        }
+        if (error != QNetworkReply::NoError) {
+            return finish(tr("Update download failed: %1").arg(reply->errorString()));
+        }
+        if (done != job->size) {
+            return finish(tr("Incomplete download: %1 of %2 bytes.").arg(done).arg(job->size));
+        }
+        if (job->hash.result().toHex() != job->digest) {
+            return finish(tr("Update package failed SHA-256 verification."));
+        }
+        extract();
     });
+    connect(timer, &QTimer::timeout, this, refresh);
+    timer->start(500);
+    refresh();
+}
+
+void Updater::extract()
+{
+    progress->title->setText(tr("Preparing update…"));
+    progress->percent->setText("100%");
+    progress->bar->setValue(100);
+    progress->amount->clear();
+    progress->rate->clear();
+    progress->cancel->setEnabled(false);
+    progress->cancel->hide();
+    auto *tar = new QProcess(this);
+    tar->setWorkingDirectory(stage->path());
+    connect(tar, &QProcess::errorOccurred, this, [this, tar](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart) {
+            tar->deleteLater();
+            finish(tr("Cannot extract the update."));
+        }
+    });
+    connect(tar, &QProcess::finished, this, [this, tar](int code, QProcess::ExitStatus status) {
+        tar->deleteLater();
+        if (code != 0 || status != QProcess::NormalExit) {
+            return finish(tr("Cannot extract the update."));
+        }
+        QFile::remove(stage->filePath("update.tar.gz"));
+        install();
+    });
+#ifdef Q_OS_WIN
+    const QString program = qEnvironmentVariable("SystemRoot") + "/System32/tar.exe";
+#else
+    const QString program = "/usr/bin/tar";
+#endif
+    tar->start(program, {"-xzf", "update.tar.gz"});
 }
 
 void Updater::install()

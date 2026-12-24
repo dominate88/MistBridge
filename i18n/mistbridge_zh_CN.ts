@@ -1038,7 +1038,14 @@ The VPN will disconnect and the app will restart.</source><translation>是否将
     <message><source>Cannot write to the update directory.</source><translation>无法写入更新目录，请检查目录权限。</translation></message>
     <message><source>Downloading update…</source><translation>正在下载更新…</translation></message>
     <message><source>Cancel</source><translation>取消</translation></message>
-    <message><source>Download failed or the file did not pass the integrity check.</source><translation>下载失败或文件完整性校验未通过。</translation></message>
+    <message><source>Retrying download (%1/2)…</source><translation>正在重试下载（%1/2）…</translation></message>
+    <message><source>%1/s</source><translation>%1/s</translation></message>
+    <message><source>Update download failed (HTTP %1).</source><translation>更新包下载失败（HTTP %1）。</translation></message>
+    <message><source>Invalid download range or oversized update package.</source><translation>服务器返回的下载范围有误，或更新包超过预期大小。</translation></message>
+    <message><source>Update download timed out.</source><translation>下载更新包超时，请检查网络后重试。</translation></message>
+    <message><source>Update download failed: %1</source><translation>更新包下载失败：%1</translation></message>
+    <message><source>Incomplete download: %1 of %2 bytes.</source><translation>更新包下载不完整，已收到 %1 字节，共 %2 字节。</translation></message>
+    <message><source>Update package failed SHA-256 verification.</source><translation>更新包 SHA-256 校验失败，已停止安装。</translation></message>
     <message><source>Preparing update…</source><translation>正在准备更新…</translation></message>
     <message><source>Cannot extract the update.</source><translation>无法解压更新包。</translation></message>
     <message><source>Cannot prepare the update helper.</source><translation>无法准备更新程序。</translation></message>
