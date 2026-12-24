@@ -107,6 +107,8 @@ jobs:
         run: |
           windeployqt --release --no-translations out/bin/MistBridge.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # 构建机的 icuuc.dll 会转发到旧版 Windows 10 缺少的 icu.dll，改用目标系统自带的库。
+          if (Test-Path out/bin/icuuc.dll) { Remove-Item out/bin/icuuc.dll -ErrorAction Stop }
           Copy-Item vpnagent-local out/bin/vpnagent.exe
           tar -cf MistBridge-windows-x64.tar -C out bin
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
