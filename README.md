@@ -14,11 +14,13 @@ MistBridge 是面向 AnyLink 网关的跨平台 VPN 客户端，包含桌面客�
 
 将 [构建工作流](.github/workflows/build.yml)、`build.py`、`agent/` 和客户端源码及资源提交到默认分支后，在 **Actions → Build MistBridge → Run workflow** 选择分支并运行。三个任务并行执行，可在运行页面的 **Artifacts** 分别下载成功的构建。
 
+构建产物以未压缩的 tar 上传，不再套用额外压缩。标签发布时仍会按旧客户端更新格式生成 gzip 包。
+
 | 产物 | 客户端入口 |
 | --- | --- |
-| MistBridge-macos-arm64 | 解开 tar.gz 后打开 `MistBridge.app` |
-| MistBridge-windows-x64 | `MistBridge.exe` |
-| MistBridge-linux-x64 | 解开 tar.gz 后运行 `opt/mistbridge/bin/MistBridge` |
+| MistBridge-macos-arm64 | 解开 tar 后打开 `MistBridge.app` |
+| MistBridge-windows-x64 | 解开 tar 后运行 `bin/MistBridge.exe` |
+| MistBridge-linux-x64 | 解开 tar 后运行 `opt/mistbridge/bin/MistBridge` |
 
 每份产物包含客户端和 `vpnagent`。macOS 和 Windows 随附 Qt 运行库，Linux 需自行提供兼容的 Qt 6 运行库（包括 WebSockets、DBus）和 libsecret。构建不包含独立的 `sslcon`、Windows 的 `wintun.dll` 或服务安装步骤。需要完整安装包时使用原有的 Release 流程。
 
