@@ -13,26 +13,13 @@ jobs:
       fail-fast: false
       matrix:
         # https://github.com/actions/runner-images#available-images
-        build: [linux-latest, linux, linux-arm64, windows, macos-arm64]
+        build: [linux, windows, macos-arm64]
         include:
-        - build: linux-latest
+        - build: linux
           os: ubuntu-24.04
           qt: 6.10.3
           arch: linux_gcc_64
           qt-modules: 'qtwebsockets'
-          installer-name: MistBridge-linux-amd64.run
-        - build: linux
-          os: ubuntu-22.04
-          qt: 6.10.3
-          arch: linux_gcc_64
-          qt-modules: 'qtwebsockets'
-          installer-name: MistBridge-linux-amd64.run
-        - build: linux-arm64
-          os: ubuntu-24.04-arm
-          qt: 6.10.3
-          arch: linux_gcc_arm64
-          qt-modules: 'qtwebsockets'
-          installer-name: MistBridge-linux-arm64.run
         - build: windows
           os: windows-2022
           qt: 6.10.3
@@ -48,34 +35,19 @@ jobs:
           qt-modules: 'qtwebsockets'
           installer-name: MistBridge-installer
     steps:
-    - if: startsWith(github.ref, 'refs/heads/')
+    - name: Set archive name
       shell: bash
       run: |
-        if [ "${{ matrix.build }}" = "linux-latest" ]; then
-          echo "ARCHIVE_NAME=MistBridge-linux_latest-amd64.run" >> $GITHUB_ENV
-        elif [ "${{ matrix.build }}" = "linux" ]; then
-          echo "ARCHIVE_NAME=MistBridge-linux-amd64.run" >> $GITHUB_ENV
-        elif [ "${{ matrix.build }}" = "linux-arm64" ]; then
-          echo "ARCHIVE_NAME=MistBridge-linux-arm64.run" >> $GITHUB_ENV
-        elif [ "${{ matrix.build }}" = "windows" ]; then
-          echo "ARCHIVE_NAME=MistBridge-windows-amd64.exe" >> $GITHUB_ENV
-        elif [ "${{ matrix.build }}" = "macos-arm64" ]; then
-          echo "ARCHIVE_NAME=MistBridge-macOS-arm64.dmg" >> $GITHUB_ENV
+        # Linux 文件名保持固定，桌面安装包仅在标签构建时带版本号。
+        prefix=MistBridge
+        if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+          prefix="MistBridge-$GITHUB_REF_NAME"
         fi
-    - if: startsWith(github.ref, 'refs/tags/')
-      shell: bash
-      run: |
-        if [ "${{ matrix.build }}" = "linux-latest" ]; then
-          echo "ARCHIVE_NAME=MistBridge-${{ github.ref_name }}-linux_latest-amd64.run" >> $GITHUB_ENV
-        elif [ "${{ matrix.build }}" = "linux" ]; then
-          echo "ARCHIVE_NAME=MistBridge-${{ github.ref_name }}-linux-amd64.run" >> $GITHUB_ENV
-        elif [ "${{ matrix.build }}" = "linux-arm64" ]; then
-          echo "ARCHIVE_NAME=MistBridge-${{ github.ref_name }}-linux-arm64.run" >> $GITHUB_ENV
-        elif [ "${{ matrix.build }}" = "windows" ]; then
-          echo "ARCHIVE_NAME=MistBridge-${{ github.ref_name }}-windows-amd64.exe" >> $GITHUB_ENV
-        elif [ "${{ matrix.build }}" = "macos-arm64" ]; then
-          echo "ARCHIVE_NAME=MistBridge-${{ github.ref_name }}-macOS-arm64.dmg" >> $GITHUB_ENV
-        fi
+        case "$RUNNER_OS" in
+          Linux) echo "ARCHIVE_NAME=MistBridge-linux-x64.tar.gz" ;;
+          Windows) echo "ARCHIVE_NAME=$prefix-windows-amd64.exe" ;;
+          macOS) echo "ARCHIVE_NAME=$prefix-macOS-arm64.dmg" ;;
+        esac >> "$GITHUB_ENV"
     - name: Install dependencies
       shell: bash
       run: |
@@ -161,6 +133,7 @@ jobs:
       shell: bash
       run: bash agent/build.sh vpnagent-local
     - name: Install Qt Installer Framework
+      if: runner.os != 'Linux'
       shell: bash
       working-directory: installer
       run: bash fetch-ifw.sh
@@ -170,36 +143,9 @@ jobs:
         echo $PATH
         mkdir archive
         # ls -lR
-        if [ "${{ matrix.build }}" = "linux" -o "${{ matrix.build }}" = "linux-latest"  ]; then
-          # probonopd
-          wget -c -nv "https://github.com/probonopd/linuxdeployqt/releases/download/continuous/linuxdeployqt-continuous-x86_64.AppImage"
-          chmod a+x linuxdeployqt-continuous-x86_64.AppImage
-          ./linuxdeployqt-continuous-x86_64.AppImage out/opt/mistbridge/bin/MistBridge -extra-plugins=platformthemes/libqgtk3.so -no-copy-copyright-files -no-translations -unsupported-allow-new-glibc
-          wget -c -nv https://github.com/tlslink/sslcon/releases/download/latest/sslcon-linux-amd64.tar.gz
-          tar -zxvf sslcon-*.tar.gz
+        if [[ "$RUNNER_OS" == Linux ]]; then
           cp vpnagent-local out/opt/mistbridge/bin/vpnagent
-          cp sslcon out/opt/mistbridge/bin
-          7z a installer/packages/root/data/mistbridge.7z ./out/opt/mistbridge/*
-          cd installer
-          rm -fr packages/maintenance
-          ./bin/binarycreator --hybrid -c config/config.xml -p packages ${{ matrix.installer-name }}
-          chmod +x ./*.run
-          cp ./*.run "${{ github.workspace }}"/archive/${{ env.ARCHIVE_NAME }}
-        elif [ "${{ matrix.build }}" = "linux-arm64" ]; then
-          # probonopd
-          wget -c -nv "https://github.com/probonopd/linuxdeployqt/releases/download/continuous/linuxdeployqt-continuous-aarch64.AppImage"
-          chmod a+x linuxdeployqt-continuous-aarch64.AppImage
-          ./linuxdeployqt-continuous-aarch64.AppImage out/opt/mistbridge/bin/MistBridge -extra-plugins=platformthemes/libqgtk3.so -no-copy-copyright-files -no-translations -unsupported-allow-new-glibc
-          wget -c -nv https://github.com/tlslink/sslcon/releases/download/latest/sslcon-linux-arm64.tar.gz
-          tar -zxvf sslcon-*.tar.gz
-          cp vpnagent-local out/opt/mistbridge/bin/vpnagent
-          cp sslcon out/opt/mistbridge/bin
-          7z a installer/packages/root/data/mistbridge.7z ./out/opt/mistbridge/*
-          cd installer
-          rm -fr packages/maintenance
-          ./bin/binarycreator --hybrid -c config/config.xml -p packages ${{ matrix.installer-name }}
-          chmod +x ./*.run
-          cp ./*.run "${{ github.workspace }}"/archive/${{ env.ARCHIVE_NAME }}
+          tar -czf "archive/$ARCHIVE_NAME" -C out opt/mistbridge
         elif [ "${{ matrix.build }}" = "windows" ]; then
           windeployqt out/bin/MistBridge.exe --no-translations --no-system-d3d-compiler --no-opengl-sw --no-svg
           # 构建机的 icuuc.dll 会转发到旧版 Windows 10 缺少的 icu.dll，改用目标系统自带的库。
@@ -248,26 +194,11 @@ jobs:
           hdiutil create -fs HFS+ -srcfolder ${{ matrix.installer-name }}.app -format UDZO "${{ github.workspace }}"/archive/${{ env.ARCHIVE_NAME }}
         fi
 
-    - name: Build local IFW repository
-      shell: bash
-      working-directory: installer
-      run: |
-        # 每个平台目录结构不同，整体归档后才可作为单个 Release 附件。
-        ./bin/repogen -p packages repository
-        tar -cf "../archive/MistBridge-ifw-$MIST_IFW_TARGET.tar" -C repository .
-
     # 单文件直传，下载后可直接使用安装包，无需再解开外层 ZIP。
     - name: Upload installer
       uses: actions/upload-artifact@v7
       with:
         path: archive/${{ env.ARCHIVE_NAME }}
-        archive: false
-        if-no-files-found: error
-
-    - name: Upload IFW repository
-      uses: actions/upload-artifact@v7
-      with:
-        path: archive/MistBridge-ifw-${{ matrix.build }}.tar
         archive: false
         if-no-files-found: error
 
@@ -283,10 +214,11 @@ jobs:
           pattern: 'MistBridge-*'
           merge-multiple: true
           path: archive
-      - name: Attach installers and update repositories
+      - name: Attach release packages
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # 仅发布更新仓库时兼容现有客户端的 gzip 解包方式。
-          gzip archive/MistBridge-ifw-*.tar
-          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" archive/* --clobber
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber \
+            "archive/MistBridge-$GITHUB_REF_NAME-macOS-arm64.dmg" \
+            "archive/MistBridge-$GITHUB_REF_NAME-windows-amd64.exe" \
+            archive/MistBridge-linux-x64.tar.gz

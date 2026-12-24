@@ -109,56 +109,26 @@ jobs:
           archive: false
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v7
-        if: runner.os != 'Linux' && github.ref_type == 'tag'
-        with:
-          path: out/MistBridge-ifw-${{ matrix.ifw }}.tar
-          archive: false
-          if-no-files-found: error
-
-      # Linux 保持原格式，桌面便携包仅用于已发布客户端的旧版更新。
+      # 桌面安装包已包含客户端和代理，仅 Linux 需要单独打包。
       - name: Build portable client
-        if: runner.os == 'Linux' || github.ref_type == 'tag'
+        if: runner.os == 'Linux'
         run: python build.py --client-only
 
       - name: Test and build vpnagent
-        if: runner.os == 'Linux' || github.ref_type == 'tag'
+        if: runner.os == 'Linux'
         shell: bash
         run: bash agent/build.sh vpnagent-local
-
-      # 用 tar 保留 Unix 可执行权限和 macOS 应用包内的符号链接。
-      - name: Collect macOS binaries
-        if: runner.os == 'macOS' && github.ref_type == 'tag'
-        run: |
-          cp vpnagent-local out/bin/MistBridge.app/Contents/MacOS/vpnagent
-          macdeployqt out/bin/MistBridge.app -always-overwrite
-          # 部署 Qt 会改写动态库路径，归档前重新签名并校验整个应用包。
-          codesign --deep --force --sign - out/bin/MistBridge.app
-          codesign --verify --deep --strict out/bin/MistBridge.app
-          tar -cf MistBridge-macos-arm64.tar -C out/bin MistBridge.app
-
-      - name: Collect Windows binaries
-        if: runner.os == 'Windows' && github.ref_type == 'tag'
-        run: |
-          windeployqt --release --no-translations out/bin/MistBridge.exe
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          # 构建机的 icuuc.dll 会转发到旧版 Windows 10 缺少的 icu.dll，改用目标系统自带的库。
-          if (Test-Path out/bin/icuuc.dll) { Remove-Item out/bin/icuuc.dll -ErrorAction Stop }
-          Copy-Item vpnagent-local out/bin/vpnagent.exe
-          tar -cf MistBridge-windows-x64.tar -C out bin
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Collect Linux binaries
         if: runner.os == 'Linux'
         run: |
           cp vpnagent-local out/opt/mistbridge/bin/vpnagent
-          tar -cf MistBridge-linux-x64.tar -C out opt/mistbridge
+          tar -czf MistBridge-linux-x64.tar.gz -C out opt/mistbridge
 
-      # 直接上传未压缩的 tar，避免再套 ZIP 或重复上传 Windows 目录。
       - uses: actions/upload-artifact@v7
-        if: runner.os == 'Linux' || github.ref_type == 'tag'
+        if: runner.os == 'Linux'
         with:
-          path: MistBridge-${{ matrix.target }}.tar
+          path: MistBridge-linux-x64.tar.gz
           archive: false
           if-no-files-found: error
 
@@ -174,8 +144,8 @@ jobs:
           pattern: MistBridge-*
           merge-multiple: true
           path: archive
-      # 三个平台全部成功后，将安装包和更新附件一起加入草稿。
-      - name: Stage installers and updates
+      # 三个平台全部成功后，仅将两个安装包和 Linux 压缩包加入草稿。
+      - name: Stage release packages
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -183,7 +153,7 @@ jobs:
             gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes
           fi
           # 与 Release 工作流使用相同附件名，避免同一版本重复上传安装器。
-          mv archive/MistBridge-macOS-arm64.dmg "archive/MistBridge-$GITHUB_REF_NAME-macOS-arm64.dmg"
-          mv archive/MistBridge-windows-amd64.exe "archive/MistBridge-$GITHUB_REF_NAME-windows-amd64.exe"
-          gzip archive/MistBridge-*.tar
-          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" archive/MistBridge-* --clobber
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber \
+            "archive/MistBridge-macOS-arm64.dmg" \
+            "archive/MistBridge-windows-amd64.exe" \
+            archive/MistBridge-linux-x64.tar.gz

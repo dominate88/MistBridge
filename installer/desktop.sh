@@ -50,9 +50,4 @@ fi
         codesign --deep --force --sign - MistBridge-installer.app
         hdiutil create -ov -fs HFS+ -srcfolder MistBridge-installer.app -format UDZO ../../out/MistBridge-macOS-arm64.dmg
     fi
-    # 标签发布时额外生成已安装客户端使用的本地更新仓库。
-    if [[ "${GITHUB_REF_TYPE:-}" == tag ]]; then
-        repogen -p packages repository
-        tar -cf "../../out/MistBridge-ifw-$MIST_IFW_TARGET.tar" -C repository .
-    fi
 )
