@@ -14,9 +14,20 @@ else
     git -C "$work" checkout -q --detach FETCH_HEAD
 fi
 output="$PWD/${1:-vpnagent}"
+# 安装版同时携带同一版本的命令行工具和 Windows 驱动。
+tools_dir="$PWD/${2:-}"
 cd "$work"
 git apply "$root/sslcon.patch"
 cp "$root"/split*.go session/
 cp "$root"/routes_darwin_test.go utils/vpnc/
 go test ./session ./utils/vpnc
 go build -trimpath -ldflags="-s -w" -o "$output" vpnagent.go
+
+if [[ -n "${2:-}" ]]; then
+    if [[ "$(go env GOOS)" == windows ]]; then
+        cp wintun/amd64/wintun.dll "$tools_dir/"
+        go build -trimpath -ldflags="-s -w" -o "$tools_dir/sslcon.exe" sslcon.go
+    else
+        go build -trimpath -ldflags="-s -w" -o "$tools_dir/sslcon" sslcon.go
+    fi
+fi

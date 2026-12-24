@@ -5,13 +5,14 @@
 ## 发布
 
 1. 将代码合并到默认分支，推送高于上一正式版的三段数字标签，例如 `v1.0.1` 或 `1.0.1`。不要给同一个版本同时打两种标签。
-2. 等待 **Build MistBridge** 完成。流水线用标签同步应用版本，创建 Release 草稿并上传三个便携包。只运行分支构建会生成 Actions 制品，不会发布更新。Actions 直接提供安装包、未压缩的便携版和 IFW 仓库 `.tar` 文件。仅在标签发布时将 `.tar` 转为现有客户端需要的 `.tar.gz`。
-3. 如果分发过安装版，在草稿创建后用同一个标签运行 **Release** 工作流，例如 `gh workflow run release.yml --ref v1.0.1`。等待安装包和五个 IFW 仓库附件全部上传。没有 Apple 证书时只进行本地签名，macOS 可能阻止首次打开未经公证的安装包。
+2. 等待 **Build MistBridge** 完成。流水线用标签同步版本，创建 Release 草稿并上传 macOS、Windows 安装包、对应的 IFW 仓库和三个平台的便携更新包。分支构建只生成安装包和 Linux tar，不发布更新。
+3. 如需额外发布 Linux 安装版或使用 Apple 证书签名，在草稿创建后用同一个标签运行 **Release** 工作流，例如 `gh workflow run release.yml --ref v1.0.1`。该流程会替换同名的桌面安装包和更新仓库。无 Apple 证书时 macOS 可能阻止首次打开未经公证的安装包。
 4. 检查 GitHub 草稿中的文件、版本号和更新说明，再发布为最新正式版。不要改附件名。若相同标签已发布，重新运行工作流将替换同名附件，客户端不会重复安装同版本。
 
 | 来源 | 更新附件 |
 | --- | --- |
 | Build MistBridge | `MistBridge-{macos-arm64,windows-x64,linux-x64}.tar.gz` |
+| Build MistBridge | `MistBridge-ifw-{macos-arm64,windows}.tar.gz` |
 | Release | `MistBridge-ifw-{macos-arm64,windows,linux,linux-latest,linux-arm64}.tar.gz` |
 
 旧版 Windows 和 Linux 便携客户端会检查更新包中的程序名和目录。首次切换程序名或 Linux 的 `opt/mistbridge` 目录时，请手动解压新版到新目录并从新程序启动。

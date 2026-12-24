@@ -2,21 +2,26 @@
 
 将 [构建工作流](.github/workflows/build.yml)、`build.py`、`agent/` 和客户端源码及资源提交到默认分支后，在 **Actions → Build MistBridge → Run workflow** 选择分支并运行。三个任务并行执行，可在运行页面的 **Artifacts** 分别下载成功的构建。
 
-构建产物以未压缩的 tar 上传，不再套用额外压缩。标签发布时仍会按旧客户端更新格式生成 gzip 包。
+macOS 和 Windows 默认生成带安装向导的安装包。下载后按提示授权安装 VPN 服务。
 
-| 产物 | 客户端入口 |
+| 产物 | 使用方式 |
 | --- | --- |
-| MistBridge-macos-arm64 | 解开 tar 后打开 `MistBridge.app` |
-| MistBridge-windows-x64 | 解开 tar 后运行 `bin/MistBridge.exe` |
-| MistBridge-linux-x64 | 解开 tar 后运行 `opt/mistbridge/bin/MistBridge` |
+| `MistBridge-macOS-arm64.dmg` | Apple Silicon Mac 打开磁盘映像，双击 `MistBridge-installer.app`，安装完成后从「应用程序」启动 |
+| `MistBridge-windows-amd64.exe` | Windows x64 双击运行安装向导，安装后从开始菜单或桌面启动 |
+| `MistBridge-linux-x64.tar` | 解开 tar 后运行 `opt/mistbridge/bin/MistBridge` |
 
-每份产物包含客户端和 `vpnagent`。macOS 和 Windows 随附 Qt 运行库，Linux 需自行提供兼容的 Qt 6 运行库（包括 WebSockets、DBus）和 libsecret。构建不包含独立的 `sslcon`、Windows 的 `wintun.dll` 或服务安装步骤。需要完整安装包时使用原有的 Release 流程。
+桌面安装包包含 Qt 运行库、`vpnagent`、`sslcon` 和卸载工具，Windows 还包含 `wintun.dll`。默认构建未使用发行证书，系统可能提示未知发布者。Linux 需自行提供兼容的 Qt 6 运行库（包括 WebSockets、DBus）和 libsecret。标签构建另附[应用内更新文件](installer/UPDATES.md)。
 
-## 本机编译客户端
+## 本机构建
 
-安装 Python 3、Qt 6（含 WebSockets）和平台编译工具，执行 `git submodule update --init --recursive`，再运行 `python3 build.py`。可用环境变量 `QMAKE` 指定 qmake 的绝对路径。Windows 使用 MSVC 版 Qt，在 VS 2022 x64 Native Tools 命令行执行 `python build.py`。
+安装 Python 3、Qt 6（含 WebSockets）和平台编译工具，执行 `git submodule update --init --recursive`。可用环境变量 `QMAKE` 指定 qmake 的绝对路径。
 
-macOS 构建时，qmake 会自动将异常退出恢复补丁应用到构建目录中的源码副本，无需修改 SingleApplication 子模块。编译完成后执行 `open out/bin/MistBridge.app`。
+macOS 和 Windows 打包还需 Git、Bash、Go 1.26.2 或更高版本及 Qt Installer Framework 4.11。将 IFW 的 `bin` 加入 PATH，或将工具放在 `build/ifw/bin`。首次构建需下载固定版本的 sslcon 源码和 Go 依赖。
+
+- macOS 在项目根目录运行 `python3 build.py`。
+- Windows 使用 MSVC 版 Qt 和 Git Bash，在 VS 2022 x64 Native Tools 命令行执行 `python build.py`。
+
+安装包输出到 `out/`。开发时可加 `--client-only` 仅生成 `out/bin/` 下的客户端。Linux 仍按原路径编译。
 
 ![img](images/img.png)
 

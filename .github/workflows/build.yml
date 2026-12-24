@@ -24,9 +24,13 @@ jobs:
 #            os: macos-26
             os: [self-hosted, macOS, ARM64]
             arch: clang_64
+            ifw: macos-arm64
+            installer: MistBridge-macOS-arm64.dmg
           - target: windows-x64
             os: windows-2022
             arch: win64_msvc2022_64
+            ifw: windows
+            installer: MistBridge-windows-amd64.exe
           - target: linux-x64
             os: ubuntu-24.04
             arch: linux_gcc_64
@@ -79,21 +83,52 @@ jobs:
       - name: Sync release version
         run: python installer/version.py
 
-      - name: Build client
-        run: python build.py
-
       - uses: actions/setup-go@v6
         with:
           go-version: '1.26.x'
           cache: false
 
+      - name: Install Qt Installer Framework
+        if: runner.os != 'Linux'
+        shell: bash
+        env:
+          MIST_IFW_TARGET: ${{ matrix.ifw }}
+        run: |
+          mkdir -p build/ifw
+          cd build/ifw
+          bash ../../installer/fetch-ifw.sh
+
+      - name: Build desktop installer
+        if: runner.os != 'Linux'
+        run: python build.py
+
+      - uses: actions/upload-artifact@v7
+        if: runner.os != 'Linux'
+        with:
+          path: out/${{ matrix.installer }}
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: runner.os != 'Linux' && github.ref_type == 'tag'
+        with:
+          path: out/MistBridge-ifw-${{ matrix.ifw }}.tar
+          archive: false
+          if-no-files-found: error
+
+      # Linux 保持原格式，桌面便携包仅用于已发布客户端的旧版更新。
+      - name: Build portable client
+        if: runner.os == 'Linux' || github.ref_type == 'tag'
+        run: python build.py --client-only
+
       - name: Test and build vpnagent
+        if: runner.os == 'Linux' || github.ref_type == 'tag'
         shell: bash
         run: bash agent/build.sh vpnagent-local
 
       # 用 tar 保留 Unix 可执行权限和 macOS 应用包内的符号链接。
       - name: Collect macOS binaries
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && github.ref_type == 'tag'
         run: |
           cp vpnagent-local out/bin/MistBridge.app/Contents/MacOS/vpnagent
           macdeployqt out/bin/MistBridge.app -always-overwrite
@@ -103,7 +138,7 @@ jobs:
           tar -cf MistBridge-macos-arm64.tar -C out/bin MistBridge.app
 
       - name: Collect Windows binaries
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && github.ref_type == 'tag'
         run: |
           windeployqt --release --no-translations out/bin/MistBridge.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -121,6 +156,7 @@ jobs:
 
       # 直接上传未压缩的 tar，避免再套 ZIP 或重复上传 Windows 目录。
       - uses: actions/upload-artifact@v7
+        if: runner.os == 'Linux' || github.ref_type == 'tag'
         with:
           path: MistBridge-${{ matrix.target }}.tar
           archive: false
@@ -135,17 +171,19 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: MistBridge-*.tar
+          pattern: MistBridge-*
           merge-multiple: true
           path: archive
-      # 三个平台全部成功才创建草稿，发布前可补充说明和安装版附件。
-      - name: Stage portable release
+      # 三个平台全部成功后，将安装包和更新附件一起加入草稿。
+      - name: Stage installers and updates
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if ! gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes
           fi
-          # 仅标签发布时生成旧客户端要求的 gzip 更新包。
+          # 与 Release 工作流使用相同附件名，避免同一版本重复上传安装器。
+          mv archive/MistBridge-macOS-arm64.dmg "archive/MistBridge-$GITHUB_REF_NAME-macOS-arm64.dmg"
+          mv archive/MistBridge-windows-amd64.exe "archive/MistBridge-$GITHUB_REF_NAME-windows-amd64.exe"
           gzip archive/MistBridge-*.tar
-          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" archive/MistBridge-*.tar.gz --clobber
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" archive/MistBridge-* --clobber
