@@ -402,8 +402,8 @@ void MistBridge::createTrayActions()
 
 void MistBridge::createTrayIcon()
 {
-#ifdef Q_OS_MACOS
-    // 按高分屏尺寸绘制状态点，白色描边让深浅菜单栏都能看清。
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    // 共用头像和状态点，白色描边让深浅背景下的托盘图标都能看清。
     const QPixmap portrait = QPixmap(":/assets/menu-girl.png").scaled(
         36, 36, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     auto menuIcon = [&portrait](const QColor &color) {

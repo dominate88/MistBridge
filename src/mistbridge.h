@@ -65,8 +65,8 @@ private:
 
     void resetTraffic();
 
-#ifdef Q_OS_MACOS
-    // 菜单栏单独使用头像，Dock 和窗口仍用应用图标。
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    // 托盘头像在创建托盘时绘制，窗口仍用应用图标。
     QIcon iconConnected, iconNotConnected, iconConnecting;
 #else
     QIcon iconConnected = QIcon(":/assets/connected.png");

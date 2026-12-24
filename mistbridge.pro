@@ -138,8 +138,8 @@ FORMS += \
     src/detaildialog.ui \
     src/textbrowser.ui
 
-# 菜单栏和其他平台托盘各自只打包对应的图标。
-macx {
+# Windows 托盘与 macOS 菜单栏共用头像，其他平台保留原托盘资源。
+macx|win32 {
     RESOURCES += menu-mac.qrc
 } else {
     RESOURCES += tray.qrc
