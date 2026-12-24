@@ -1,3 +1,15 @@
+# MistBridge
+
+MistBridge 是面向 AnyLink 网关的跨平台 VPN 客户端，包含桌面客户端和 `vpnagent` 后台组件，支持 Windows、macOS 和 Linux，并提供 OTP 登录、分流隧道及连接状态查看等功能。
+
+## 使用的第三方技术
+
+- [Qt 6](https://www.qt.io/)：桌面界面及网络通信，使用 Core、Gui、Network、WebSockets 和 Widgets 模块。
+- [SingleApplication](https://github.com/itay-grudev/SingleApplication)：实现应用单实例运行。
+- [QtKeychain](https://github.com/frankosterfeld/qtkeychain)：在 Windows 和 Linux 上接入系统凭据存储；macOS 使用项目内的本地凭据实现。
+- [sslcon](https://github.com/tlslink/sslcon) 与 Go：构建 `vpnagent` 后台组件，项目在其基础上实现分流隧道相关功能。
+- [AnyLink Client](https://github.com/tlslink/anylink-client)：项目包含并基于其上游客户端代码，相关许可见下文。
+
 ## GitHub Actions 三平台构建
 
 将 [构建工作流](.github/workflows/build.yml)、`build.py`、`agent/` 和客户端源码及资源提交到默认分支后，在 **Actions → Build MistBridge → Run workflow** 选择分支并运行。三个任务并行执行，可在运行页面的 **Artifacts** 分别下载成功的构建。
