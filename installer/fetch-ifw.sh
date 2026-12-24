@@ -16,10 +16,13 @@ print(package.findtext("Version") + package.findtext("DownloadableArchives").spl
 PYTHON
 )
 curl -fsSL --retry 3 "$base/qt.tools.ifw.411/$archive" -o ifw.7z
-# macOS 镜像可能只提供新版 7zz，缺少时再安装。
+# 自托管 Mac 缺少 7-Zip 时用系统 tar 解压，避免依赖 Homebrew 预编译包。
 if [[ "$RUNNER_OS" == macOS ]] && ! command -v 7z >/dev/null; then
-  command -v 7zz >/dev/null || brew install sevenzip
-  7zz x -y ifw.7z
+  if command -v 7zz >/dev/null; then
+    7zz x -y ifw.7z
+  else
+    /usr/bin/tar -xf ifw.7z
+  fi
 else
   7z x -y ifw.7z
 fi
