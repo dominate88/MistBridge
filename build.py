@@ -63,6 +63,13 @@ def main():
         if (ROOT / ".deps/go-cache/pkg/mod").is_dir():
             os.environ.setdefault("GOMODCACHE", str(ROOT / ".deps/go-cache/pkg/mod"))
             os.environ.setdefault("GOCACHE", str(ROOT / ".deps/go-build"))
+        # macOS 首次打包时复用 CI 的下载脚本，后续直接使用项目内的工具。
+        if system == "Darwin" and not shutil.which("binarycreator"):
+            ifw = ROOT / "build/ifw"
+            ifw.mkdir(parents=True, exist_ok=True)
+            print("正在下载 Qt Installer Framework 4.11…", flush=True)
+            subprocess.run(["bash", str(ROOT / "installer/fetch-ifw.sh")], cwd=ifw,
+                           env={**os.environ, "RUNNER_OS": "macOS"}, check=True)
         if not shutil.which("binarycreator"):
             sys.exit("请将 Qt Installer Framework 4.11 的 bin 目录加入 PATH")
     elif args.client_only:
