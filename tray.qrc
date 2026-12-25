@@ -1,7 +1,7 @@
 <RCC>
     <qresource prefix="/">
-        <file>assets/connected.png</file>
-        <file>assets/connecting.png</file>
-        <file>assets/notconnected.png</file>
+        <file>assets/menu-girl.png</file>
+        <file>assets/menu-girl.png</file>
+        <file>assets/menu-girl.png</file>
     </qresource>
 </RCC>
