@@ -65,14 +65,17 @@ private:
 
     void resetTraffic();
 
-#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
     // 托盘头像在创建托盘时绘制，窗口仍用应用图标。
     QIcon iconConnected, iconNotConnected, iconConnecting;
-#else
-    QIcon iconConnected = QIcon(":/assets/connected.png");
-    QIcon iconNotConnected = QIcon(":/assets/notconnected.png");
-    QIcon iconConnecting = QIcon(":/assets/connecting.png");
-#endif
+
+// #if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    // 托盘头像在创建托盘时绘制，窗口仍用应用图标。
+//    QIcon iconConnected, iconNotConnected, iconConnecting;
+// #else
+//    QIcon iconConnected = QIcon(":/assets/connected.png");
+//    QIcon iconNotConnected = QIcon(":/assets/notconnected.png");
+//    QIcon iconConnecting = QIcon(":/assets/connecting.png");
+// #endif
 
     QNetworkAccessManager *network;
     KeyChainClass *keyChain;
