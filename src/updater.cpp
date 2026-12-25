@@ -29,7 +29,9 @@ const QString repository = "dominate88/MistBridge";
 QString archiveName()
 {
     // 安装版必须匹配构建矩阵，不能用便携包覆盖服务和卸载信息。
-#ifdef MIST_IFW_TARGET
+#ifdef MIST_MAC_PKG
+    return "MistBridge-macOS-arm64.dmg";
+#elif defined(MIST_IFW_TARGET)
     return "MistBridge-ifw-" MIST_IFW_TARGET ".tar.gz";
 #elif defined(Q_OS_MACOS) && defined(Q_PROCESSOR_ARM_64)
     return "MistBridge-macos-arm64.tar.gz";
@@ -166,11 +168,19 @@ void Updater::check(bool manual)
         if (QVersionNumber::fromString(version.captured(1)) <= QVersionNumber::fromString(appVersion)) {
             return finish(tr("You already have the latest version."));
         }
-        const QString name = archiveName();
-        const QString url = "https://github.com/" + repository + "/releases/download/" + tag + "/" + name;
+        const QString prefix = "https://github.com/" + repository + "/releases/download/" + tag + "/";
         for (const auto &item : release["assets"].toArray()) {
             const auto asset = item.toObject();
-            if (name.isEmpty() || asset["name"].toString() != name || asset["browser_download_url"].toString() != url) {
+            const QString name = asset["name"].toString();
+            // 手动 Release 会在磁盘映像名中带上完整标签。
+            if (name.isEmpty() || asset["browser_download_url"].toString() != prefix + name) {
+                continue;
+            }
+            if (name != archiveName()
+#ifdef MIST_MAC_PKG
+                && name != "MistBridge-" + tag + "-macOS-arm64.dmg"
+#endif
+            ) {
                 continue;
             }
             if (!QRegularExpression("^sha256:[0-9a-f]{64}$").match(asset["digest"].toString()).hasMatch()
@@ -178,7 +188,11 @@ void Updater::check(bool manual)
                 return finish(tr("Invalid update metadata."));
             }
             QMessageBox prompt(QMessageBox::Question, tr("Software update"),
+#ifdef MIST_MAC_PKG
+                tr("Update MistBridge from %1 to %2? (%3 MB)\nThe VPN will disconnect. Open MistBridge.pkg in the disk image to install.")
+#else
                 tr("Update MistBridge from %1 to %2? (%3 MB)\nThe VPN will disconnect and the app will restart.")
+#endif
                     .arg(appVersion, tag).arg(asset["size"].toDouble() / 1048576, 0, 'f', 1),
                 QMessageBox::Yes | QMessageBox::No, window);
             prompt.setTextFormat(Qt::PlainText);
@@ -207,15 +221,16 @@ struct Updater::Download {
 void Updater::download(const QJsonObject &asset)
 {
     // 便携版在同一文件系统暂存，支持原子重命名和失败回退。
-#ifdef MIST_IFW_TARGET
+#if defined(MIST_IFW_TARGET) || defined(MIST_MAC_PKG)
     const QString base = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
     if (base.isEmpty() || !QDir().mkpath(base)) {
         return finish(tr("Cannot write to the update directory."));
     }
-    // 维护工具退出后不再使用上次的本地仓库，下一次更新前清理。
+    // 下次更新时清理上一天留下的安装文件。
     QDir cache(base);
     for (const auto &old : cache.entryInfoList({".mistbridge-??????"}, QDir::Dirs | QDir::Hidden | QDir::NoSymLinks)) {
-        if (QFileInfo::exists(old.filePath() + "/Updates.xml") && old.lastModified().daysTo(QDateTime::currentDateTime()) > 0) {
+        if ((QFileInfo::exists(old.filePath() + "/Updates.xml") || QFileInfo::exists(old.filePath() + "/MistBridge.dmg"))
+            && old.lastModified().daysTo(QDateTime::currentDateTime()) > 0) {
             QDir(old.filePath()).removeRecursively();
         }
     }
@@ -229,7 +244,11 @@ void Updater::download(const QJsonObject &asset)
     }
     stage = std::make_unique<QTemporaryDir>(base + "/.mistbridge-XXXXXX");
     auto job = std::make_shared<Download>();
+#ifdef MIST_MAC_PKG
+    job->file.setFileName(stage->filePath("MistBridge.dmg"));
+#else
     job->file.setFileName(stage->filePath("update.tar.gz"));
+#endif
     if (!stage->isValid() || !job->file.open(QIODevice::WriteOnly)) {
         return finish(tr("Cannot write to the update directory."));
     }
@@ -338,7 +357,16 @@ void Updater::transfer(const std::shared_ptr<Download> &job, int attempt)
         if (job->hash.result().toHex() != job->digest) {
             return finish(tr("Update package failed SHA-256 verification."));
         }
+#ifdef MIST_MAC_PKG
+        // 经摘要校验后交给系统挂载，由用户在原生安装器中确认权限。
+        if (!QProcess::startDetached("/usr/bin/open", {job->file.fileName()})) {
+            return finish(tr("Cannot start the update helper."));
+        }
+        stage->setAutoRemove(false);
+        qApp->quit();
+#else
         extract();
+#endif
     });
     connect(timer, &QTimer::timeout, this, refresh);
     timer->start(500);

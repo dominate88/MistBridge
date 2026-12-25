@@ -52,25 +52,24 @@ def main():
     else:
         make = ["make", "-j", str(os.cpu_count() or 1)]
 
-    # 安装版使用维护工具更新，必须在 qmake 生成编译参数之前指定目标。
+    # 只有 Windows 安装版使用 Qt 维护工具，Mac 不继承外部 IFW 设置。
     if package:
-        os.environ["MIST_IFW_TARGET"] = "windows" if system == "Windows" else "macos-arm64"
+        if system == "Windows":
+            os.environ["MIST_IFW_TARGET"] = "windows"
+        else:
+            os.environ.pop("MIST_IFW_TARGET", None)
         qt_bin = subprocess.check_output([qmake, "-query", "QT_INSTALL_BINS"], text=True).strip()
-        os.environ["PATH"] = os.pathsep.join([qt_bin, str(ROOT / "build/ifw/bin"), os.environ["PATH"], str(ROOT / ".deps/go/bin")])
+        paths = [qt_bin, os.environ["PATH"], str(ROOT / ".deps/go/bin")]
+        if system == "Windows":
+            paths.insert(1, str(ROOT / "build/ifw/bin"))
+        os.environ["PATH"] = os.pathsep.join(paths)
         # 本机已有固定版本的源码和模块时，离线构建与 CI 使用同一提交。
         if (ROOT / ".deps/sslcon-source/.git").exists():
             os.environ.setdefault("SSLCON_SOURCE", str(ROOT / ".deps/sslcon-source"))
         if (ROOT / ".deps/go-cache/pkg/mod").is_dir():
             os.environ.setdefault("GOMODCACHE", str(ROOT / ".deps/go-cache/pkg/mod"))
             os.environ.setdefault("GOCACHE", str(ROOT / ".deps/go-build"))
-        # macOS 首次打包时复用 CI 的下载脚本，后续直接使用项目内的工具。
-        if system == "Darwin" and not shutil.which("binarycreator"):
-            ifw = ROOT / "build/ifw"
-            ifw.mkdir(parents=True, exist_ok=True)
-            print("正在下载 Qt Installer Framework 4.11…", flush=True)
-            subprocess.run(["bash", str(ROOT / "installer/fetch-ifw.sh")], cwd=ifw,
-                           env={**os.environ, "RUNNER_OS": "macOS"}, check=True)
-        if not shutil.which("binarycreator"):
+        if system == "Windows" and not shutil.which("binarycreator"):
             sys.exit("请将 Qt Installer Framework 4.11 的 bin 目录加入 PATH")
     elif args.client_only:
         os.environ.pop("MIST_IFW_TARGET", None)
@@ -82,6 +81,8 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     command = [qmake, str(ROOT / "mistbridge.pro"), "CONFIG-=debug_and_release", "CONFIG+=release"]
     if package:
+        if system == "Darwin":
+            command.append("DEFINES+=MIST_MAC_PKG")
         command.extend(["-after", "DESTDIR=" + (ROOT / bin_dir).as_posix()])
     subprocess.run(command, cwd=build, check=True)
     subprocess.run(make, cwd=build, check=True)
@@ -95,7 +96,8 @@ def main():
             git_bash = Path(shutil.which("git")).parents[1] / "bin/bash.exe"
             if git_bash.is_file():
                 bash = str(git_bash)
-        subprocess.run([bash, "installer/desktop.sh"], cwd=ROOT, check=True)
+        script = "installer/windows.sh" if system == "Windows" else "installer/macos/build.sh"
+        subprocess.run([bash, script], cwd=ROOT, check=True)
         name = "MistBridge-windows-amd64.exe" if system == "Windows" else "MistBridge-macOS-arm64.dmg"
         print("安装包构建完成", ROOT / "out" / name)
         return

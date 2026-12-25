@@ -7,7 +7,7 @@ jobs:
   build:
     name: Build ${{ matrix.build }}
     env:
-      MIST_IFW_TARGET: ${{ matrix.build }}
+      MIST_IFW_TARGET: ${{ matrix.ifw }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -16,11 +16,13 @@ jobs:
         build: [linux, windows, macos-arm64]
         include:
         - build: linux
+          ifw: linux
           os: ubuntu-24.04
           qt: 6.10.3
           arch: linux_gcc_64
           qt-modules: 'qtwebsockets'
         - build: windows
+          ifw: windows
           os: windows-2022
           qt: 6.10.3
           arch: win64_msvc2022_64
@@ -33,7 +35,6 @@ jobs:
           qt: 6.10.3
           arch: clang_64
           qt-modules: 'qtwebsockets'
-          installer-name: MistBridge-installer
     steps:
     - name: Set archive name
       shell: bash
@@ -112,6 +113,7 @@ jobs:
       shell: bash
       run: python3 installer/version.py
     - name: Build
+      if: runner.os != 'macOS'
       shell: bash
       run: |
         if [[ "${{ matrix.build }}" == linux* ]]; then
@@ -121,19 +123,24 @@ jobs:
           rm "C:\Program Files\Git\usr\bin\link.exe"
           qmake
           "${IQTA_TOOLS}/QtCreator/bin/jom/jom.exe" -j $(nproc) -f Makefile.Release
-        elif [[ "${{ matrix.build }}" == "macos-arm64" ]]; then
-          qmake
-          make -j $(sysctl -n hw.logicalcpu)
         fi
 
     - uses: actions/setup-go@v6
       with:
         go-version: '1.26.x'
+    - name: Build native macOS installer
+      if: runner.os == 'macOS'
+      env:
+        APPLE_ID: ${{ secrets.APPLE_ID }}
+        TEAM_ID: ${{ secrets.TEAM_ID }}
+        APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+      run: python3 build.py
     - name: Build split-tunnel agent
+      if: runner.os != 'macOS'
       shell: bash
       run: bash agent/build.sh vpnagent-local
     - name: Install Qt Installer Framework
-      if: runner.os != 'Linux'
+      if: runner.os == 'Windows'
       shell: bash
       working-directory: installer
       run: bash fetch-ifw.sh
@@ -162,36 +169,7 @@ jobs:
           editbin /subsystem:windows ${{ matrix.installer-name }}
           cp ${{ matrix.installer-name }} "${{ github.workspace }}"/archive/${{ env.ARCHIVE_NAME }}
         elif [ "${{ matrix.build }}" = "macos-arm64" ]; then
-          cd out/bin
-          macdeployqt MistBridge.app
-          # 无证书时保留 Apple Silicon 所需的本地签名。
-          IDENTITY="-"
-          if [ "$SIGN_MAC" = yes ]; then
-            IDENTITY=$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application/ {print $2; exit}')
-          fi
-          echo $IDENTITY
-          curl -k -L -O https://github.com/tlslink/sslcon/releases/download/latest/sslcon-macOS-arm64.tar.gz
-          tar -zxvf sslcon-*.tar.gz
-          cp ../../vpnagent-local MistBridge.app/Contents/MacOS/vpnagent
-          cp sslcon MistBridge.app/Contents/MacOS
-          codesign --deep --force --sign "$IDENTITY" MistBridge.app
-          mkdir -p ../../installer/packages/root/data
-          mkdir -p ../../installer/packages/maintenance/data
-          ../../installer/bin/archivegen ../../installer/packages/root/data/mistbridge.7z ./MistBridge.app
-          cd ../../installer
-          ./bin/binarycreator --hybrid -c config/config.xml -p packages --mt
-          lipo uninstall.app/Contents/MacOS/uninstall -remove x86_64 -output uninstall.app/Contents/MacOS/uninstall
-          codesign --deep --force --sign "$IDENTITY" uninstall.app
-          ./bin/archivegen ./packages/maintenance/data/uninstall.7z ./uninstall.app
-          ./bin/binarycreator --hybrid -c config/config.xml -p packages ${{ matrix.installer-name }}
-          lipo ${{ matrix.installer-name }}.app/Contents/MacOS/${{ matrix.installer-name }} -remove x86_64 -output ${{ matrix.installer-name }}.app/Contents/MacOS/${{ matrix.installer-name }}
-          codesign --deep --force --options=runtime --sign "$IDENTITY" ${{ matrix.installer-name }}.app
-          if [ "$SIGN_MAC" = yes ]; then
-            ditto -c -k --keepParent ${{ matrix.installer-name }}.app ${{ matrix.installer-name }}.zip
-            xcrun notarytool submit ${{ matrix.installer-name }}.zip --apple-id ${{ secrets.APPLE_ID }} --team-id ${{ secrets.TEAM_ID }} --password ${{ secrets.APP_PASSWORD }} --wait
-            xcrun stapler staple ${{ matrix.installer-name }}.app
-          fi
-          hdiutil create -fs HFS+ -srcfolder ${{ matrix.installer-name }}.app -format UDZO "${{ github.workspace }}"/archive/${{ env.ARCHIVE_NAME }}
+          cp out/MistBridge-macOS-arm64.dmg "archive/$ARCHIVE_NAME"
         fi
 
     # 单文件直传，下载后可直接使用安装包，无需再解开外层 ZIP。

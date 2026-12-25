@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+# 服务只能注册到当前启动卷，遇到其他客户端的同名服务时保留原配置。
+[ "$3" = / ] || exit 1
+plist=/Library/LaunchDaemons/sslcon.plist
+if [ -e "$plist" ]; then
+    agent=$(/usr/bin/plutil -extract ProgramArguments.0 raw -o - "$plist")
+    case "$agent" in
+        */MistBridge.app/Contents/MacOS/vpnagent|*/AnyLink.app/Contents/MacOS/vpnagent|/Library/PrivilegedHelperTools/pro.mistbridge.vpnagent) ;;
+        *) echo "检测到其他 sslcon 服务，已停止安装" >&2; exit 1 ;;
+    esac
+fi
+# 旧版 IFW 在应用程序目录创建链接，只解除链接，保留原目录和用户数据。
+app=/Applications/MistBridge.app
+if [ -L "$app" ]; then
+    case "$(/usr/bin/readlink "$app")" in
+        */MistBridge.app) /bin/unlink "$app" ;;
+        *) exit 1 ;;
+    esac
+fi

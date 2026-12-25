@@ -1035,6 +1035,9 @@
     <message><source>You already have the latest version.</source><translation>当前已是最新版本。</translation></message>
     <message><source>Invalid update metadata.</source><translation>更新包信息无效。</translation></message>
     <message><source>Update MistBridge from %1 to %2? (%3 MB)
+The VPN will disconnect. Open MistBridge.pkg in the disk image to install.</source><translation>是否将 MistBridge 从 %1 更新至 %2？（%3 MB）
+VPN 将断开。请双击磁盘映像中的 MistBridge.pkg 完成安装。</translation></message>
+    <message><source>Update MistBridge from %1 to %2? (%3 MB)
 The VPN will disconnect and the app will restart.</source><translation>是否将 MistBridge 从 %1 更新至 %2？（%3 MB）
 安装时会断开 VPN 并重启应用。</translation></message>
     <message><source>No compatible update package in this release.</source><translation>该版本没有适用于当前平台和安装方式的更新包。</translation></message>

@@ -24,7 +24,6 @@ jobs:
 #            os: macos-26
             os: [self-hosted, macOS, ARM64]
             arch: clang_64
-            ifw: macos-arm64
             installer: MistBridge-macOS-arm64.dmg
           - target: windows-x64
             os: windows-2022
@@ -89,7 +88,7 @@ jobs:
           cache: false
 
       - name: Install Qt Installer Framework
-        if: runner.os != 'Linux'
+        if: runner.os == 'Windows'
         shell: bash
         env:
           MIST_IFW_TARGET: ${{ matrix.ifw }}

@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+# 始终用新包内的代理重新注册服务，避免执行旧版用户目录中的程序。
+agent=/Applications/MistBridge.app/Contents/MacOS/vpnagent
+plist=/Library/LaunchDaemons/sslcon.plist
+if [ -e "$plist" ]; then
+    "$agent" uninstall
+fi
+"$agent" install
+# vpnagent 出错时可能只打印日志，额外确认注册路径和启动状态。
+[ "$(/usr/bin/plutil -extract ProgramArguments.0 raw -o - "$plist")" = "$agent" ]
+/bin/launchctl print system/sslcon >/dev/null
