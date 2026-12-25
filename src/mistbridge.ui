@@ -97,9 +97,9 @@
              </widget></item>
            </layout></item>
            <item><widget class="QPushButton" name="buttonConnect"><property name="text"><string>Connect</string></property></widget></item>
-           <item><widget class="QPushButton" name="back"><property name="text"><string>←  Change host</string></property></widget></item>
           </layout>
          </widget></item>
+         <item><widget class="QPushButton" name="back"><property name="text"><string>←  Change host</string></property></widget></item>
          <item><widget class="QWidget" name="connectedForm" native="true">
           <layout class="QVBoxLayout" name="connectedLayout">
            <property name="spacing"><number>16</number></property>

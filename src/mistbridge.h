@@ -78,13 +78,15 @@ private:
     KeyChainClass *keyChain;
     Updater *updater;
     QString gateway;
+    QWidget *webAuth = nullptr;
     bool otpRequired = false;
     SplitTunnel *splitTunnel = nullptr;
 
     void showHost();
     void discoverGateway();
     void setBusy(bool busy);
-    void showLogin();
+    void showLogin(const QUrl &webUrl);
+    void startConnection(bool reconnect, const QJsonObject &args);
     QString requestOtp();
     void forgetPassword();
     bool m_vpnConnected;

@@ -12,11 +12,13 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QXmlStreamReader>
+#include <QUrlQuery>
 #include "textbrowser.h"
 #include "ui_mistbridge.h"
 
 #if defined(Q_OS_MACOS)
 #include "macdockiconhandler.h"
+#include "webauth.h"
 #endif
 
 MistBridge::MistBridge(QWidget *parent)
@@ -104,6 +106,10 @@ MistBridge::MistBridge(QWidget *parent)
 
 void MistBridge::showHost()
 {
+    // 更换主机时销毁浏览器及本次认证的临时会话。
+    delete webAuth;
+    webAuth = nullptr;
+    ui->back->hide();
     // 同时隐藏其他页签，避免通过 Ctrl+Tab 绕过主机验证。
     for (int i = 1; i < ui->tabWidget->count(); ++i) {
         ui->tabWidget->setTabVisible(i, false);
@@ -143,6 +149,7 @@ void MistBridge::discoverGateway()
     url.setPath("/");
     ui->host->setText(url.toString());
     ui->hostForm->setEnabled(false);
+    ui->back->setEnabled(false);
     ui->statusBar->setText(tr("Verifying host…"));
 
     QNetworkRequest request(url);
@@ -160,6 +167,7 @@ void MistBridge::discoverGateway()
     connect(reply, &QNetworkReply::finished, this, [this, reply, url]() {
         reply->deleteLater();
         ui->hostForm->setEnabled(true);
+        ui->back->setEnabled(true);
         if (reply->error() != QNetworkReply::NoError) {
             ui->statusBar->setText(tr("Host verification failed: %1").arg(reply->errorString()));
             return;
@@ -170,6 +178,9 @@ void MistBridge::discoverGateway()
         bool auth = xml.readNextStartElement() && xml.name() == u"config-auth"
                     && xml.attributes().value("type") == u"auth-request";
         bool form = false, groups = false, username = false, password = false;
+        QUrl webUrl;
+        QString cookieName;
+        bool sso = false;
         otpRequired = false;
         ui->group->clear();
         while (auth && !xml.atEnd()) {
@@ -186,9 +197,14 @@ void MistBridge::discoverGateway()
                 continue;
             }
             const auto name = xml.attributes().value("name").toString().toLower();
-            if (xml.name() == u"form") {
+            if (xml.name() == u"sso-v2-login") {
+                webUrl = QUrl(xml.readElementText().trimmed(), QUrl::StrictMode);
+            } else if (xml.name() == u"sso-v2-token-cookie-name") {
+                cookieName = xml.readElementText().trimmed();
+            } else if (xml.name() == u"form") {
                 form = true;
             } else if (form && xml.name() == u"input") {
+                sso |= name == "sso-token";
                 username |= name == "username";
                 password |= name == "password";
                 otpRequired |= name == "otp" || name == "secondary_password";
@@ -202,39 +218,78 @@ void MistBridge::discoverGateway()
                 }
             }
         }
-        if (xml.hasError() || !username || !password || ui->group->count() == 0) {
+        // 只接受当前 HTTPS 网关下发的 RemLink 入口，不能把普通门户或跳转当作登录成功。
+        const bool web = sso || !webUrl.isEmpty();
+        const bool validWeb = sso && cookieName == "acSamlv2Token" && webUrl.isValid()
+            && webUrl.scheme() == "https" && webUrl.host() == url.host() && webUrl.port(443) == url.port(443)
+            && !webUrl.authority().contains('@') && webUrl.path() == "/+CSCOE+/web-auth/sp/login"
+            && !QUrlQuery(webUrl).queryItemValue("state").isEmpty();
+        if (xml.hasError() || (web ? !validWeb : !username || !password || ui->group->count() == 0)) {
             ui->statusBar->setText(tr("No valid sign-in form received. Check the host address."));
             return;
         }
+#ifndef Q_OS_MACOS
+        if (web) {
+            ui->statusBar->setText(tr("Web sign-in is unavailable on this platform."));
+            return;
+        }
+#endif
         gateway = url.authority(QUrl::FullyEncoded);
-        ui->statusBar->setText(otpRequired ? tr("Host verified · OTP required") : tr("Host verified"));
+        if (!webAuth) {
+            ui->statusBar->setText(otpRequired ? tr("Host verified · OTP required") : tr("Host verified"));
+        }
         if (!rpc->isConnected()) {
             ui->statusBar->setText(tr("Local VPN service unavailable"));
         }
-        showLogin();
+        showLogin(webUrl);
     });
 }
 
-void MistBridge::showLogin()
+void MistBridge::showLogin(const QUrl &webUrl)
 {
+    // 重新认证时替换已用过的网页会话，不重复提交旧令牌。
+    delete webAuth;
+    webAuth = nullptr;
     for (int i = 1; i < ui->tabWidget->count(); ++i) {
         ui->tabWidget->setTabVisible(i, true);
     }
     ui->tabWidget->tabBar()->show();
     ui->hostForm->hide();
-    ui->loginForm->show();
+    ui->back->show();
+    ui->loginForm->setVisible(webUrl.isEmpty());
+#ifdef Q_OS_MACOS
+    if (!webUrl.isEmpty()) {
+        webAuth = createWebAuth(ui->tabGateway, webUrl, [this](const QString &token) {
+            if (token.isEmpty()) {
+                ui->statusBar->setText(tr("Web sign-in failed. Change host to retry."));
+                return;
+            }
+            if (!rpc->isConnected()) {
+                ui->statusBar->setText(tr("Local VPN service unavailable"));
+                return;
+            }
+            // 清空服务上一次连接的表单字段，令牌只用于本次 RPC。
+            startConnection(false, {{"host", gateway}, {"sso_token", token}, {"username", ""},
+                                    {"password", ""}, {"group", ""}, {"secret", ""}});
+        });
+        ui->gatewayForm->insertWidget(ui->gatewayForm->indexOf(ui->back), webAuth, 1);
+        webAuth->show();
+    }
+#endif
     ui->heading->setText(tr("Gateway sign-in"));
     ui->subtitle->setText(gateway);
-    ui->account->setFocus();
     // 本地文件会同步回填，读取前先恢复密码框的可编辑状态。
     setBusy(false);
+    if (!webAuth) {
+        ui->account->setFocus();
+    }
     const auto saved = configManager->config["gateway"].toObject();
     if (saved["url"].toString() != ui->host->text()) {
         // 只有新主机通过验证才替换本地配置，输错地址仍保留原配置。
         ui->checkBoxRemember->setChecked(false);
         configManager->config["gateway"] = QJsonObject{{"url", ui->host->text()}};
         saveConfig();
-    } else {
+    } else if (!webAuth) {
         if (ui->checkBoxRemember->isChecked()) {
             ui->account->setText(saved["username"].toString());
         }
@@ -269,7 +324,7 @@ void MistBridge::setBusy(bool busy)
     ui->checkBoxRemember->setEnabled(editable);
     ui->tabSetting->setEnabled(editable);
     ui->buttonConnect->setEnabled(!busy && rpc->isConnected());
-    actionConnect->setEnabled(editable && !gateway.isEmpty() && rpc->isConnected());
+    actionConnect->setEnabled(editable && !webAuth && !gateway.isEmpty() && rpc->isConnected());
     actionDisconnect->setEnabled(!busy && m_vpnConnected);
     ui->buttonDisconnect->setEnabled(actionDisconnect->isEnabled());
 }
@@ -546,6 +601,10 @@ void MistBridge::afterShowOneTime()
         m_vpnConnected = true;
         ui->tabWidget->setCurrentWidget(ui->tabGateway);
         ui->loginForm->hide();
+        ui->back->hide();
+        if (webAuth) {
+            webAuth->hide();
+        }
         ui->heading->setText("<span style='color:#52efbd'>●</span>  " + tr("Connected"));
         ui->assignedIp->setText("—");
         ui->connectedForm->show();
@@ -570,7 +629,14 @@ void MistBridge::afterShowOneTime()
             ui->connectedForm->hide();
             ui->assignedIp->clear();
             ui->heading->setText(tr("Gateway sign-in"));
-            ui->loginForm->show();
+            if (webAuth) {
+                // 一次性令牌已消费，断开后重新获取入口。
+                showHost();
+                discoverGateway();
+            } else {
+                ui->loginForm->show();
+                ui->back->show();
+            }
         }
         m_vpnConnected = false;
         trayIcon->setIcon(iconNotConnected);
@@ -631,7 +697,7 @@ void MistBridge::afterShowOneTime()
     rpc->registerCallback(ABORT, [this](const QJsonValue & result) {
         ui->statusBar->setText(result.toString());
         emit vpnClosed();
-        if (!activeDisconnect) {
+        if (!activeDisconnect && !gateway.isEmpty()) {
             // 快速重连，不需要再次进行用户认证
             QTimer::singleShot(1500, this, [this, host = gateway]() {
                 if (gateway == host && !activeDisconnect) {
@@ -754,7 +820,7 @@ QString MistBridge::requestOtp()
 
 void MistBridge::connectVPN(bool reconnect)
 {
-    if (!rpc || !rpc->isConnected() || gateway.isEmpty() || !ui->buttonConnect->isEnabled() || m_vpnConnected) {
+    if (webAuth || !rpc || !rpc->isConnected() || gateway.isEmpty() || !ui->buttonConnect->isEnabled() || m_vpnConnected) {
         return;
     }
     // 首次连接和重连都沿用网关下发的策略，忽略旧版本地配置。
@@ -778,6 +844,11 @@ void MistBridge::connectVPN(bool reconnect)
         args = {{"host", gateway}, {"username", account}, {"password", password},
                 {"group", ui->group->currentData().toString()}, {"secret", ""}};
     }
+    startConnection(reconnect, args);
+}
+
+void MistBridge::startConnection(bool reconnect, const QJsonObject &args)
+{
     setBusy(true);
     ui->statusBar->setText(tr("Connecting…"));
     trayIcon->setIcon(iconConnecting);
@@ -791,12 +862,20 @@ void MistBridge::connectVPN(bool reconnect)
                 connectVPN();
             } else {
                 showNormal();
+                if (webAuth) {
+                    // 旧服务忽略 Web 令牌后会误走普通组校验，更换主机无法解决。
+                    if (message.startsWith("available user groups are:")) {
+                        ui->statusBar->setText(tr("Update and restart vpnagent to use web sign-in."));
+                        return;
+                    }
+                    discoverGateway();
+                }
                 ui->statusBar->setText(message);
             }
             return;
         }
         ui->statusBar->setText(result.toString());
-        if (!reconnect) {
+        if (!reconnect && !webAuth) {
             const QString username = ui->account->text().trimmed();
             QJsonObject saved{{"url", ui->host->text()}, {"group", ui->group->currentData().toString()}};
             // 认证成功后才保存账号，配置文件中不包含密码和动态码。

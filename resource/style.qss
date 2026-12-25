@@ -19,9 +19,10 @@ QTabBar::tab:selected { color: #7cdaff; border-bottom-color: #69bcff; }
 #tabWidget QPushButton:hover { background: #547aff; }
 #tabWidget QPushButton:pressed { background: #3057d8; }
 #tabWidget QPushButton:disabled { background: #2b4051; color: #93acbf; }
-#loginForm QPushButton#back { background: transparent; color: #84cfff; min-height: 28px; margin: 0; font-weight: normal; }
-#loginForm QPushButton#back:hover { color: white; }
-#loginForm QPushButton#back:disabled { color: #708293; }
+/* 普通登录与网页认证共用网关页的返回按钮。 */
+#tabGateway QPushButton#back { background: transparent; color: #84cfff; min-height: 28px; margin: 0; font-weight: normal; }
+#tabGateway QPushButton#back:hover { color: white; }
+#tabGateway QPushButton#back:disabled { color: #708293; }
 QLabel#labelUpdate { border-top: 1px solid #243246; padding-right: 20px; min-height: 39px; font-size: 12px; }
 QLabel#statusBar { border-top: 1px solid #243246; padding: 0 20px; min-height: 39px; color: #a3b6cc; font-size: 12px; }
 #loginForm QCheckBox { font-size: 13px; color: #b6c9e8; }

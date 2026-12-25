@@ -3,6 +3,9 @@
 <TS version="2.1" language="zh_CN">
 <context>
     <name>MistBridge</name>
+    <message><source>Update and restart vpnagent to use web sign-in.</source><translation>请更新并重启 vpnagent 服务后重新进行网页认证。</translation></message>
+    <message><source>Web sign-in failed. Change host to retry.</source><translation>网页加载失败，请点击“更换主机”后重试。</translation></message>
+    <message><source>Web sign-in is unavailable on this platform.</source><translation>当前平台暂不支持网页认证。</translation></message>
     <message><source>Check for updates</source><translation>检查更新</translation></message>
     <message><source>Update failed. The previous version was restored.</source><translation>更新失败，已恢复原版本。</translation></message>
     <message><source>Connected</source><translation>已连接</translation></message>

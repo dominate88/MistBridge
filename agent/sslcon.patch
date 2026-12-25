@@ -352,3 +352,73 @@ index 2b8acbc..396f1a3 100644
 +		return err
  	}
  	base.Info("tls channel negotiation succeeded")
+diff --git a/auth/auth.go b/auth/auth.go
+--- a/auth/auth.go
++++ b/auth/auth.go
+@@ -33,4 +33,5 @@
+ // Profile 模板变量字段必须导出，虽然全局，但每次连接都被重置
+ type Profile struct {
++	SSOToken  string `json:"sso_token"`
+ 	Host      string `json:"host"`
+ 	Username  string `json:"username"`
+@@ -103,4 +104,11 @@
+ 	Prof.MacAddress = base.LocalInterface.Mac
+ 
++	// 网页已完成 init，直接在新 TLS 连接上兑换令牌，不再创建网页会话。
++	if Prof.SSOToken != "" {
++		Prof.AuthPath = "/"
++		Prof.TunnelGroup, Prof.GroupAlias, Prof.ConfigHash = "", "", ""
++		return nil
++	}
++
+ 	err = tplPost(tplInit, "", dtd)
+ 	if err != nil {
+@@ -130,4 +138,8 @@
+ 	if err != nil {
+ 		return err
++	}
++	// 一次性令牌不能重复提交，只有明确认证完成才能建立隧道。
++	if Prof.SSOToken != "" && (dtd.Type != "complete" || (dtd.SessionToken == "" && WebVpnCookie == "")) {
++		return errors.New("web authentication failed")
+ 	}
+ 	// 兼容两步登陆，如必要则再次发送
+@@ -153,5 +165,4 @@
+ 		session.Sess.SessionToken = WebVpnCookie
+ 	}
+-	base.Debug("SessionToken:" + session.Sess.SessionToken)
+ 	return nil
+ }
+@@ -181,4 +192,7 @@
+ 
+ 	utils.SetCommonHeader(req)
++	if Prof.SSOToken != "" {
++		req.Header.Set("User-Agent", "AnyConnect "+runtime.GOOS+" 4.10.05095")
++	}
+ 	for k, v := range reqHeaders {
+ 		req.Header[k] = []string{v}
+@@ -204,5 +218,5 @@
+ 		return err
+ 	}
+-	if base.Cfg.LogLevel == "Debug" {
++	if base.Cfg.LogLevel == "Debug" && Prof.SSOToken == "" {
+ 		base.Debug(string(body))
+ 	}
+@@ -249,6 +263,7 @@
+     </mac-address-list>
+     <auth>
++        {{if .SSOToken}}<sso-token>{{.SSOToken | html}}</sso-token>{{else}}
+         <username>{{.Username}}</username>
+-        <password>{{.Password}}</password>
++        <password>{{.Password}}</password>{{end}}
+     </auth>
+     <group-select>{{.Group}}</group-select>
+diff --git a/rpc/connect.go b/rpc/connect.go
+--- a/rpc/connect.go
++++ b/rpc/connect.go
+@@ -12,4 +12,6 @@
+ // Connect 调用之前必须由前端填充 auth.Prof，建议填充 base.Interface
+ func Connect() error {
++	// Profile 由多次 RPC 复用，连接失败时也要清除网页令牌。
++	defer func() { auth.Prof.SSOToken = "" }()
+ 	if strings.Contains(auth.Prof.Host, ":") {
+ 		auth.Prof.HostWithPort = auth.Prof.Host

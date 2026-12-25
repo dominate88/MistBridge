@@ -75,6 +75,8 @@ macx {
 
     HEADERS += src/macdockiconhandler.h
     SOURCES += src/macdockiconhandler.mm
+    SOURCES += src/webauth.mm
+    LIBS += -framework WebKit
 
     # QMAKE_APPLE_DEVICE_ARCHS = x86_64
     ICON = resource/mac/mistbridge.icns

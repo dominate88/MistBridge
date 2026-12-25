@@ -93,7 +93,14 @@ Component.prototype.createOperations = function()
         component.addOperation("CreateLink", "@ApplicationsDir@/MistBridge.app", "@TargetDir@/MistBridge.app");
 
         if (installer.gainAdminRights()) {
-            // install and start the service or stop and remove the service
+            // 旧版或本机开发服务仍占用 sslcon 时，先撤销原注册，避免新服务无法启动。
+            var plist = "/Library/LaunchDaemons/sslcon.plist";
+            if (installer.fileExists(plist)) {
+                var result = installer.execute("/usr/bin/plutil", ["-extract", "ProgramArguments.0", "raw", "-o", "-", plist]);
+                if (result && /(?:\/(?:AnyLink|MistBridge)\.app\/Contents\/MacOS\/vpnagent|^\/Library\/PrivilegedHelperTools\/pro\.mistbridge\.vpnagent)\s*$/.test(result[0])) {
+                    component.addElevatedOperation("Execute", "@TargetDir@/MistBridge.app/Contents/MacOS/vpnagent", "uninstall");
+                }
+            }
             component.addElevatedOperation("Execute", "@TargetDir@/MistBridge.app/Contents/MacOS/vpnagent","install",
                                     "UNDOEXECUTE","@TargetDir@/MistBridge.app/Contents/MacOS/vpnagent","uninstall");
             installer.dropAdminRights()

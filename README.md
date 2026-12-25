@@ -32,3 +32,5 @@ macOS 和 Windows 打包还需 Git、Bash、Go 1.26.2 或更高版本及 Qt Inst
 
 Mac OS 运行程序被毁 执行下面命令
 xattr -d com.apple.quarantine "App路径"
+
+![img.png](img.png)
