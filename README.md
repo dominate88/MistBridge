@@ -23,10 +23,6 @@ macOS 和 Windows 打包还需 Git、Bash、Go 1.26.2 或更高版本。仅 Wind
 ![img](images/1.png)
 ![img](images/2.png)
 ![img](images/3.png)
-## 许可证
-
-仓库原有的 [Apache 2.0 许可证](LICENSE) 保持不变。导入的 [上游客户端](https://github.com/tlslink/anylink-client) 源码随附 [GPLv3 许可证](LICENSE.GPL-3.0)，此次导入保留原有许可声明。第三方依赖的许可证见各子模块。
-
 
 Mac OS 运行程序被毁 执行下面命令
 xattr -d com.apple.quarantine "App路径"
